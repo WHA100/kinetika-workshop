@@ -1,0 +1,9 @@
+Kinetika — model credits
+This work is based on "Car Engine" (https://sketchfab.com/3d-models/car-engine-c85c6c4fbf9e43cf8a71d2280a841d29) by Davetheconqueror (https://sketchfab.com/Davetheconqueror) licensed under CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/).
+Changes for Kinetika include merged vertices, reduced topology, adjusted size, origin and materials, and conversion to a custom mesh.
+
+"Traffic cone (Game ready)" by PT34, https://sketchfab.com/3d-models/traffic-cone-game-ready-8cdac192abd044988c314eeb6377a3a0
+Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+The game uses a rescaled version with new color bands and simplified materials. The Blender file also contains the imported cone.
+
+Other components were created for Kinetika in Blender. Manrope is used at weight 650.
