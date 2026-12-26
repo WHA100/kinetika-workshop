@@ -1,0 +1,14 @@
+.DS_Store
+/Build/
+/build/
+/cmake-build*/
+/windows/Build/
+/windows/build/
+/windows/cmake-build*/
+CMakeCache.txt
+CMakeFiles/
+*.log
+__pycache__/
+*.pyc
+draft.kin
+build[1-5].kin
