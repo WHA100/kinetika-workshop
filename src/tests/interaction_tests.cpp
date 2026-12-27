@@ -136,6 +136,106 @@ static void flightSuite(){
  check(peak>400&&s.origin().z()<-3000&&s.origin().y()>200,"extended flight");
  printf("peak %.2fm distance %.2fm\n",peak,160-s.origin().z());
 }
+static void proceduralWorkshop(){
+ Editor editor;
+ editor.plan.preset(4);
+ Part beam=Procedural::make(GeneratedBeam,{10,10,100},1);
+ check(abs(beam.mass()-78.5f)<.001f&&Procedural::validRow(beam,3,10),"steel mass comes from the chosen volume");
+ check(!Procedural::validRow(beam,Procedural::maxCopies+1,0)&&!Procedural::validRow(beam,12,100),
+       "the number and dimensions of all samples are bounded");
+ editor.place(beam,true,3,10);
+ check(editor.plan.parts.size()==3&&editor.past.size()==1,"a batch is placed in one undoable edit");
+ for(int i=0;i<3;i++){
+  const auto& part=editor.plan.parts[i];
+  check(part.id==i+1&&abs(part.size().z()-(1.f+.1f*i))<.0001f,"batch dimensions and IDs are deterministic");
+  if(i)check(abs(part.p.x()-editor.plan.parts[i-1].p.x()-.15f)<.0001f,"the row leaves five centimetres of clearance");
+ }
+
+ auto temp=fs::temp_directory_path()/("kinetika-generated-"+to_string(chrono::steady_clock::now().time_since_epoch().count())+".kin");
+ check(editor.plan.save(temp.string()),"save a generated batch");
+ Plan restored;
+ check(restored.load(temp.string()),"reopen a generated batch");
+ fs::remove(temp);
+ check(restored.parts.size()==3&&restored.parts.back().k==GeneratedBeam&&restored.parts.back().material==1
+       &&abs(restored.parts.back().size().z()-1.2f)<.0001f,"dimensions and material survive save and load");
+ Simulation sim(restored);
+ const auto* box=static_cast<const btBoxShape*>(sim.child.at(restored.parts.back().id));
+ check((box->getHalfExtentsWithMargin()-restored.parts.back().size()*.495f).length()<.0001f
+       &&abs(sim.totalMass-restored.mass())<.001f,"real collision dimensions and mass reach the simulation");
+ editor.undo(false);
+ check(editor.plan.parts.empty(),"undo removes the entire batch");
+ for(int i=0;i<249;i++)editor.plan.add(Block,O);
+ int next=editor.plan.next;
+ editor.place(beam,false,3,10);
+ check(editor.plan.parts.size()==249&&editor.plan.next==next&&editor.past.empty(),
+       "the build limit rejects an oversized batch without partial placement");
+
+ Part aluminium=Procedural::make(GeneratedBeam,{10,10,100},2);
+ check(abs(aluminium.mass()-27.f)<.001f&&SoftBody(beam).yield>SoftBody(aluminium).yield
+       &&SoftBody(beam).stiffness>SoftBody(aluminium).stiffness,
+       "steel and aluminium differ at the same dimensions");
+ for(int kind=GeneratedBeam;kind<=GeneratedBlock;++kind){
+  const auto vertices=catalogVertices(kind);
+  check(!vertices.empty()&&vertices.size()%3==0,"generated families expose picking and deformation triangles");
+  V lo=ONE*100.f,hi=-lo;
+  for(const auto& vertex:vertices){
+   V point(vertex.p[0],vertex.p[1],vertex.p[2]);
+   lo.setMin(point);hi.setMax(point);
+  }
+  check((hi-lo-defs[kind].size).length()<.0001f,"procedural surface matches dimensional bounds");
+ }
+
+ auto heat=[](int material){
+  Plan p;p.preset(4);
+  p.thermal.enabled=true;
+  const int engine=p.add(Engine,{0,1,0});
+  Part sample=Procedural::make(GeneratedSheet,{60,2,60},material);
+  sample.p=p.find(engine)->p+Y*(p.find(engine)->extent().y()+sample.extent().y()+.02f);
+  sample.id=p.next++;p.parts.push_back(sample);
+  Simulation run(p);
+  run.motorTemperature[engine]=145;
+  for(int i=0;i<5*120;i++)run.step({},1.f/120);
+  return run.localHeat.nodes.at(sample.id).celsius;
+ };
+ float aluminiumC=heat(2),glassC=heat(4);
+ check(aluminiumC>glassC+7.f,"material conductivity changes measured heating");
+ printf("1.00 × 0.10 × 0.10 m: steel %.2f kg, aluminium %.2f kg; identical sheets after 5 s: aluminium %.2f C, glass %.2f C\n",
+        beam.mass(),aluminium.mass(),aluminiumC,glassC);
+}
+
+static void temperatureDiagnostics(){
+ Play play;
+ check(!play.temperatureReading().part,"no temperature reading before a run");
+ Plan p;p.preset(4);
+ const int engine=p.add(Engine,{0,1,0});
+ const int warmPart=p.add(Plate,{.5f,1,0});
+ const int coolerPart=p.add(Panel,{.8f,1,0});
+ p.thermal.enabled=true;
+ play.start(p);
+ auto& sim=*play.sim;
+ auto& warm=sim.localHeat.nodes.at(warmPart);
+ auto& cooler=sim.localHeat.nodes.at(coolerPart);
+ warm.celsius=105;
+ cooler.celsius=97;
+ check(!play.temperatureReading().part,"uninitialized parts are omitted");
+
+ sim.motorTemperature[engine]=140;
+ auto reading=play.temperatureReading();
+ check(reading.part&&reading.part->id==engine&&reading.engine&&reading.celsius==140,
+       "hottest engine is shown when no part has softened");
+ warm.initialized=cooler.initialized=true;
+ warm.remaining=.86f;
+ cooler.remaining=.73f;
+ reading=play.temperatureReading();
+ check(reading.part&&reading.part->id==warmPart&&reading.weakened()&&reading.stiffness==.86f,
+       "hottest weakened part takes priority and reports retained stiffness");
+ warm.remaining=cooler.remaining=1.f;
+ warm.celsius=105;
+ sim.motorTemperature[engine]=91;
+ reading=play.temperatureReading();
+ check(reading.part&&reading.part->id==warmPart&&!reading.engine&&!reading.weakened()&&reading.stiffness==1.f,
+       "cooled parts display recovered stiffness and can be the hottest reading");
+}
 static void sceneSuite(){
  SetConfigFlags(FLAG_WINDOW_HIDDEN|FLAG_MSAA_4X_HINT);
  SetTraceLogLevel(LOG_WARNING);InitWindow(980,600,"Kinetika render check");
@@ -218,5 +318,7 @@ int main(int argc,char** argv){
  else if(name=="extra")extraSuite();
  else if(name=="air")flightSuite();
  else if(name=="scene")sceneSuite();
+ else if(name=="temperatureDiagnostics")temperatureDiagnostics();
+ else if(name=="proceduralWorkshop")proceduralWorkshop();
  else return 2;
 }

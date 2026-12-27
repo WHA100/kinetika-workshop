@@ -1,7 +1,7 @@
 #pragma once
 #include "base.hpp"
 const int paints[]={0xff5414,0xffbc22,0x1ac4ae,0x3886ff,0xd73142,0xe3e6e5,0x363b45,0x914adc};
-enum K {Frame,Tire,Seat,Engine,Electric,Battery,Tank,Cage,Hood,Panel,Bumper,Dash,Lights,Beam,Plate,Block,Anchor,Rotor,Hinge,Ram,Fan,Fork,Spring,Cone,Rocket,Jet,BoostTank,Wing,Stabilizer,Spoiler,Fin,Lift,Gyro,Airbrake,Skid,Nose,Crumple,Guard,Armor,Fender,Roof,TailLamp,Cargo,Truss,Strut,Ballast,Drum,Thruster,Trail,Slick,Honeycomb,Pusher,V8,Twin,LongWing,HeavyLift,Sand,Kart,Duct,MicroJet,Canard,Flaps,RaceFrame,Splitter,TankXL,PackXL,Tubes,Channel,Bracket,Beacon,Crate,Rack,TruckFrame,TruckCab,Diesel,TruckTire,RailWheel,Hitch,Drawbar,Deck,Freight,Cistern,Tipper,Stack,Bell,Stage,Cap,Outrigger,Cushion,Bogie,SideRail,Mudguards,VaneFin,Mono,VelaNose,VelaTail,VelaDoors,VelaGlass,Forged,DesertFrame,DesertCage,DesertPanels,LongTravel,DesertWheel,DesertRear,V12,Turbo4,Flux,Blower,IonFrame,IonWing,IonTail,RodFrame,RodCab,RodGrille,DragWheel,Swift,Skylance,SweepL,SweepR,Kite,TailBoom,Condor,MainRotor,TailRotor,Bastion,Treads,Citadel,Bore,DriftFrame,Scoop,DriftRear,DriftDoors,SedanGlass,CoupeGlass,WagonGlass,Parcel,Transit,Count};
+enum K {Frame,Tire,Seat,Engine,Electric,Battery,Tank,Cage,Hood,Panel,Bumper,Dash,Lights,Beam,Plate,Block,Anchor,Rotor,Hinge,Ram,Fan,Fork,Spring,Cone,Rocket,Jet,BoostTank,Wing,Stabilizer,Spoiler,Fin,Lift,Gyro,Airbrake,Skid,Nose,Crumple,Guard,Armor,Fender,Roof,TailLamp,Cargo,Truss,Strut,Ballast,Drum,Thruster,Trail,Slick,Honeycomb,Pusher,V8,Twin,LongWing,HeavyLift,Sand,Kart,Duct,MicroJet,Canard,Flaps,RaceFrame,Splitter,TankXL,PackXL,Tubes,Channel,Bracket,Beacon,Crate,Rack,TruckFrame,TruckCab,Diesel,TruckTire,RailWheel,Hitch,Drawbar,Deck,Freight,Cistern,Tipper,Stack,Bell,Stage,Cap,Outrigger,Cushion,Bogie,SideRail,Mudguards,VaneFin,Mono,VelaNose,VelaTail,VelaDoors,VelaGlass,Forged,DesertFrame,DesertCage,DesertPanels,LongTravel,DesertWheel,DesertRear,V12,Turbo4,Flux,Blower,IonFrame,IonWing,IonTail,RodFrame,RodCab,RodGrille,DragWheel,Swift,Skylance,SweepL,SweepR,Kite,TailBoom,Condor,MainRotor,TailRotor,Bastion,Treads,Citadel,Bore,DriftFrame,Scoop,DriftRear,DriftDoors,SedanGlass,CoupeGlass,WagonGlass,Parcel,Transit,GeneratedBeam,GeneratedSheet,GeneratedBlock,Count};
 struct Def {const char* file;const char* name;V size;float kg;int tab;const char* tip;};
 const Def defs[]={
  {"frame","Рама",{1.62,.23,3.65},162,0,"Основа шасси"},
@@ -141,9 +141,13 @@ const Def defs[]={
  {"d_glass1","Крыша S8",{1.92,.61,2.71},32,4,"Короткое купе"},
  {"d_glass2","Крыша EV",{1.92,.61,2.71},59,4,"Удлинённый универсал"},
  {"parcel","Будка фургона",{2.38,2.17,4.13},412,4,"Грузовой отсек с дверями"},
- {"transit","Секция автобуса",{2.38,2.17,4.13},479,4,"Модуль салона с окнами"}
+ {"transit","Секция автобуса",{2.38,2.17,4.13},479,4,"Модуль салона с окнами"},
+ {"","Балка",{.16f,.16f,1.20f},0,2,"Прямоугольное сечение"},
+ {"","Лист",{.80f,.05f,.80f},0,2,"Сплошной лист"},
+ {"","Блок",{.28f,.28f,.28f},0,2,"Сплошная заготовка"}
 };
 static_assert(size(defs)==Count);
+inline bool generatedPart(int kind){return kind>=GeneratedBeam&&kind<=GeneratedBlock;}
 bool coupling(int k){return k==Hitch||k==Drawbar;}
 bool joint(int k){return k==Rotor||k==Hinge||k==Ram||coupling(k);}
 struct MaterialProfile {
@@ -166,6 +170,7 @@ struct Part {
  V size()const{return defs[k].size*scale;}
  V extent()const{return btMatrix3x3(q).absolute()*size()*.5f;}
  int material=0; // 0 original, 1 steel, 2 aluminium, 3 rubber, 4 glass, 5 custom
+ int materialKind()const{return generatedPart(k)&&!material?1:material;}
  float mass()const;
  bool detached=false;
  MaterialProfile custom;
@@ -185,6 +190,11 @@ inline float originalDensity(int k){
  return 7850;
 }
 inline float Part::mass()const{
+ if(generatedPart(k)){
+  V d=size();
+  float density=material==5?custom.density:materialDensity(materialKind());
+  return d.x()*d.y()*d.z()*density;
+ }
  float ratio=material==5?custom.density/originalDensity(k):material?materialDensity(material)/originalDensity(k):1.f;
  return defs[k].kg*scale.x()*scale.y()*scale.z()*ratio;
 }

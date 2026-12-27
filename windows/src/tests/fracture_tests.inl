@@ -1,10 +1,9 @@
 // Deliver a real swept shot through an exported face of every part, including
 // the last member of a section. No direct writes to the damage model.
 static void materialMatrix(){
- struct Data{float p[3],n[3];unsigned char rgba[4];};
  int passed=0,totalPieces=0;
  for(int k=0;k<Count;k++){
-  printf("Testing %s ... ",defs[k].file);fflush(stdout);
+  printf("Testing %s ... ",defs[k].name);fflush(stdout);
   Plan p;p.preset(4);
   if(joint(k))p.add(Plate,{0,.17,0});
   int id=p.add(k,{0,4,0});
@@ -21,9 +20,7 @@ static void materialMatrix(){
   auto& g=s.links.at(a.group());
   array<Mesh,Count> model{};
   vector<float> vertices;
-  ifstream f("assets/"+Str(defs[k].file)+".mesh",ios::binary);
-  Data d;
-  while(f.read(reinterpret_cast<char*>(&d),sizeof(d)))vertices.insert(vertices.end(),d.p,d.p+3);
+  for(const auto& vertex:catalogVertices(k))vertices.insert(vertices.end(),vertex.p,vertex.p+3);
   check(!vertices.empty(),"source mesh");
   model[k].vertices=vertices.data();model[k].vertexCount=int(vertices.size()/3);
   s.geometry=model.data();
@@ -67,7 +64,7 @@ static void materialMatrix(){
    torn=k==Cushion?s.pads.at(id).torn:s.fragments.count(id)>0;
   }
   printf("%d shots, %d pieces\n",s.detonations,s.pieceCount());fflush(stdout);
-  if(!torn){printf("FAILED %s\n",defs[k].file);continue;}
+  if(!torn){printf("FAILED %s\n",defs[k].name);continue;}
   check(s.pieceCount()>=2&&s.ruptures>0&&s.condition(id)==0,"visible fracture and equipment shutdown");
   if(k==Cushion){
    auto& pad=s.pads.at(id);

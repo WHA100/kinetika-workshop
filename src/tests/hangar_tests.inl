@@ -69,12 +69,10 @@ static void armorSuite(){
  }
 }
 static void arsenalSuite(){
- // Load the exported triangles directly for the same surface traces as the GPU game.
- struct Data {float p[3],n[3];unsigned char rgba[4];};
+ // Use the same catalog triangles as the GPU game.
  array<vector<float>,Count> vertices;array<Mesh,Count> model{};
  for(int i=0;i<Count;i++){
-  ifstream f("assets/"+Str(defs[i].file)+".mesh",ios::binary);Data d;
-  while(f.read(reinterpret_cast<char*>(&d),sizeof(d)))vertices[i].insert(vertices[i].end(),d.p,d.p+3);
+  for(const auto& vertex:catalogVertices(i))vertices[i].insert(vertices[i].end(),vertex.p,vertex.p+3);
   model[i].vertices=vertices[i].data();model[i].vertexCount=int(vertices[i].size()/3);
   check(model[i].vertexCount>0&&model[i].vertexCount%3==0,"mesh triangles");
  }

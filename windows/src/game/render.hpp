@@ -1,14 +1,13 @@
 #pragma once
 #include "physics.hpp"
+#include "procedural_parts.hpp"
 #include <unordered_map>
 struct Vertex {float p[3],n[3];Color c;};
 static_assert(sizeof(Vertex)==28);
 // Retain the source triangle list for exact picking and the damage solver.
 // Static draws share only byte-identical vertices (including split normals,
 // paint and material). Cut at triangle boundaries to fit 16-bit GPU indices.
-Mesh loadPart(Str name,vector<Mesh>& batches){
- ifstream f("assets/"+name+".mesh",ios::binary|ios::ate);if(!f)throw runtime_error(name);
- vector<Vertex> v(size_t(f.tellg())/sizeof(Vertex));f.seekg(0);f.read((char*)v.data(),v.size()*sizeof(Vertex));
+Mesh partMesh(const vector<Vertex>& v,vector<Mesh>& batches){
  Mesh m{};m.vertexCount=v.size();m.triangleCount=v.size()/3;
  m.vertices=(float*)MemAlloc(12*v.size());m.normals=(float*)MemAlloc(12*v.size());m.colors=(unsigned char*)MemAlloc(4*v.size());
  for(int i=0;i<m.vertexCount;i++){
@@ -41,6 +40,35 @@ Mesh loadPart(Str name,vector<Mesh>& batches){
   indices.push_back(it->second);
  }
  flush();return m;
+}
+vector<Vertex> readPartVertices(Str name){
+ ifstream f("assets/"+name+".mesh",ios::binary|ios::ate);if(!f)throw runtime_error(name);
+ vector<Vertex> v(size_t(f.tellg())/sizeof(Vertex));f.seekg(0);f.read((char*)v.data(),v.size()*sizeof(Vertex));
+ return v;
+}
+vector<Vertex> rectangularMesh(V size){
+ const int cells[]={SoftBody::NX-1,SoftBody::NY-1,SoftBody::NZ-1};
+ vector<Vertex> triangles;
+ for(int axis=0;axis<3;++axis)for(int side:{-1,1}){
+  int u=(axis+1)%3,v=(axis+2)%3;
+  const array<int,6> order=side>0?array<int,6>{0,1,2,0,2,3}:array<int,6>{0,2,1,0,3,2};
+  for(int row=0;row<cells[v];++row)for(int col=0;col<cells[u];++col){
+   constexpr int du[]={0,1,1,0},dv[]={0,0,1,1};
+   for(int corner:order){
+    Vertex vertex{};
+    vertex.p[axis]=side*size[axis]*.5f;
+    vertex.p[u]=size[u]*(float(col+du[corner])/cells[u]-.5f);
+    vertex.p[v]=size[v]*(float(row+dv[corner])/cells[v]-.5f);
+    vertex.n[axis]=float(side);
+    vertex.c=WHITE;
+    triangles.push_back(vertex);
+   }
+  }
+ }
+ return triangles;
+}
+vector<Vertex> catalogVertices(int kind){
+ return generatedPart(kind)?rectangularMesh(defs[kind].size):readPartVertices(defs[kind].file);
 }
 struct Renderer {
  Shader shader{};Material mat{},depth{};RenderTexture shadow{};
@@ -126,9 +154,9 @@ struct Renderer {
   roundShadow=GenMeshCylinder(.5f,1.f,20);
   cube=GenMeshCube(1,1,1);plane=GenMeshPlane(1,1,1,1);sphere=GenMeshSphere(1,20,28);
   modeLoc=GetShaderLocation(shader,"mode");
-  for(int k=0;k<Count;k++)models[k]=loadPart(defs[k].file,gpu[k]);
+  for(int k=0;k<Count;k++)models[k]=partMesh(catalogVertices(k),gpu[k]);
   for(int i=0;i<6;i++){
-   auto cpu=loadPart("hand"+num(i),hands[i]);
+   auto cpu=partMesh(readPartVertices("hand"+num(i)),hands[i]);
    MemFree(cpu.vertices);MemFree(cpu.normals);MemFree(cpu.colors);
   }
   makeRings();
@@ -335,7 +363,7 @@ struct Renderer {
    box(pos(p+Y*7.5-Z*9.65),{16.9,.51,.4},0xf78428);
   }
  }
- void solids(Plan& plan,Simulation* sim,int selection,const Part* ghost,bool guest=false){
+ void solids(Plan& plan,Simulation* sim,int selection,const Part* ghost,bool guest=false,int copies=1,int growthCm=0){
   if(sim&&!guest)for(auto* s:sim->world.residents)if(s!=sim){
    if(!s->pieceCount()&&!s->jointsLost()&&s->pads.empty()&&s->links.size()==1){
     V origin=s->origin();
@@ -453,11 +481,14 @@ struct Renderer {
   if(ghost&&!casting){
    rlEnableColorBlend();
    scalar("alpha",.62);scalar("focus",.62);
-   part(ghost->k,ghost->local(),ghost->scale,0x84f4bb);
+   for(int index=0;index<copies;++index){
+    Part preview=Procedural::rowPart(*ghost,index,copies,growthCm);
+    part(preview.k,preview.local(),preview.scale,0x84f4bb);
+   }
    scalar("alpha",1);scalar("focus",0);
   }
  }
- void scene(Camera3D camera,Plan& plan,Simulation* sim,int selection,Part* ghost,V center){
+ void scene(Camera3D camera,Plan& plan,Simulation* sim,int selection,Part* ghost,V center,int copies=1,int growthCm=0){
   skins(sim);scalar("damage",-1);
   auto c=sim?sim->space->climate:Climate{};
   float a=c.hour*PI/12;
@@ -514,7 +545,7 @@ struct Renderer {
    }
   }
   if(!sim)draw(plane,pos(V(0,-.004,0)),V(5900,1,5900),0,2);
-  solids(plan,sim,selection,ghost);
+  solids(plan,sim,selection,ghost,false,copies,growthCm);
   EndMode3D();rlEnableColorBlend();
 
  }

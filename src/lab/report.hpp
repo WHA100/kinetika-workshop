@@ -6,7 +6,7 @@ namespace Lab {
 void report(const fs::path& dir, bool ok){
  auto h=output(dir/"report.html");
  h<<R"HTML(<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KINETIKA 2.23 · Лаборатория</title>
+<title>KINETIKA 2.26 · Лаборатория</title>
 <style>
 *{box-sizing:border-box}body{background:#0d1218;color:#f2f6fb;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif;margin:0}main{max-width:1180px;margin:auto;padding:28px}
 header,nav,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #39424b;padding-bottom:18px}
@@ -20,7 +20,7 @@ td:first-child,th:first-child{text-align:left}section{overflow:auto}.ok{color:#9
 h1{font-size:28px;margin-top:26px}h2{font-size:20px}footer{margin-top:24px;color:#90a2b3}
 @media(max-width:820px){.grid{grid-template-columns:1fr}main{padding:14px}aside .line{margin:8px 0}}
 </style>
-<main><header><strong><b>///</b> KINETIKA <small>2.23</small></strong><div>Лаборатория физики</div></header>
+<main><header><strong><b>///</b> KINETIKA <small>2.26</small></strong><div>Лаборатория физики</div></header>
 <div id="crash" hidden><h1>Краш-тест</h1>
 <div class="grid"><section><video id="film" controls muted playsinline></video></section>
 <aside><h2 id="frame"></h2><div id="metrics"></div></aside></div>

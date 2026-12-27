@@ -378,6 +378,27 @@ struct Play {
   sim->interpolate(running&&seat?sat(acc*120.f):1.f);
   camera(dt);return true;
  }
+ struct TemperatureReading {
+  const Part* part=nullptr;
+  float celsius=0,stiffness=1;
+  bool engine=false;
+  bool weakened()const{return stiffness<1.f;}
+ };
+ TemperatureReading temperatureReading()const{
+  TemperatureReading best;
+  if(!sim)return best;
+  auto consider=[&](int id,float celsius,float stiffness,bool engine){
+   const auto* part=sim->plan.find(id);
+   if(!part)return;
+   TemperatureReading reading{part,celsius,stiffness,engine};
+   bool focused=reading.weakened()!=best.weakened()?reading.weakened():reading.celsius>best.celsius;
+   if(!best.part||focused)best=reading;
+  };
+  for(const auto& [id,node]:sim->localHeat.nodes)if(node.initialized)
+   consider(id,node.celsius,node.remaining,false);
+  for(const auto& [id,celsius]:sim->motorTemperature)consider(id,celsius,1.f,true);
+  return best;
+ }
  void hud(UI& u,Editor& ed,Renderer* renderer=nullptr){
   if(mapMode){mapHUD(u,ed,renderer);return;}
   if(help){
@@ -424,8 +445,12 @@ struct Play {
    }else if(labLayer==3){
     for(auto& [id,node]:sim->localHeat.nodes)if(node.initialized)if(auto* p=sim->plan.find(id)){
      auto q=screen(sim->pose(*p).getOrigin());
-     u.dot(q.x,q.y,5,node.remaining<1.f?accent:lime);
-     u.label("#"+num(id)+"  "+str(node.celsius,1)+" °C  /  "+str(node.remaining*100.f,0)+" %",q.x+8,q.y+8,13,ink);
+     bool weakened=node.remaining<1.f;
+     u.dot(q.x,q.y,weakened?9:5,weakened?accent:lime);
+     if(weakened)u.dot(q.x,q.y,4,bg);
+     Str reading="#"+num(id)+"  "+str(node.celsius,1)+" °C";
+     if(weakened)reading+="  /  Жёсткость "+str(node.remaining*100.f,1)+" %";
+     u.label(reading,q.x+11,q.y+8,13,weakened?accent:ink);
     }
     for(auto& [id,temp]:sim->motorTemperature)if(auto* p=sim->plan.find(id)){
      auto q=screen(sim->pose(*p).getOrigin());

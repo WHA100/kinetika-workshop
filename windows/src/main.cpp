@@ -18,7 +18,7 @@ int main(int argc,char** argv){
 #endif
   if(!preview)fs::create_directories(saves);
   SetConfigFlags(FLAG_MSAA_4X_HINT|FLAG_WINDOW_RESIZABLE|(preview?FLAG_WINDOW_HIDDEN:FLAG_VSYNC_HINT));
-  InitWindow(1280,760,"KINETIKA 2.23   /   Мастерская");
+  InitWindow(1280,760,"KINETIKA 2.26   /   Мастерская");
   SetExitKey(KEY_NULL);SetWindowMinSize(850,536);
   if(preview)if(const char* dims=getenv("KINETIKA_GALLERY_SIZE")){
    int width=0,height=0;
@@ -388,7 +388,8 @@ int main(int argc,char** argv){
    }else{
     renderer.sectionTop=10000;
     editor.updateCamera(ui);
-    renderer.scene(editor.camera,editor.plan,nullptr,editor.selection,editor.ghost?&editor.brush:nullptr,editor.target);
+    renderer.scene(editor.camera,editor.plan,nullptr,editor.selection,editor.ghost?&editor.brush:nullptr,
+                   editor.target,editor.placementCopies,editor.placementGrowth);
     bool click=ui.click;if(lab.open)ui.click=false;
     editor.testSpeed=play.speeds[play.speedIndex];run=editor.draw(ui,renderer);
     if(editor.showLab){editor.showLab=false;lab.open=true;click=false;editor.cancel();}

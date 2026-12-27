@@ -8,7 +8,7 @@ static void localPartHeat(){
  int engine=p.add(Engine,{0,1,0});
  float side=p.find(engine)->extent().x()+defs[Plate].size.x()*.5f;
  int near=p.add(Plate,{side+.02f,1,0},0,0,Q::getIdentity(),V(1,.1f,1));
- int far=p.add(Plate,{side+.7f,1,0});
+ int far=p.add(Plate,{side+1.4f,1,0});
  int otherSection=p.add(Plate,{side+.02f,1,0},0,100);
  p.find(near)->material=2;
  LocalPartHeat heat;
@@ -50,8 +50,68 @@ static void localPartHeat(){
        &&run.soft.at(near).stiffness==baseStiffness&&run.soft.at(far).thermalResponse==1.f,
        "runtime applies heat to the local lattice without changing its base material");
 }
+static void passiveHeatChain(){
+ Plan p;p.preset(4);
+ p.thermal.enabled=true;
+ const int engine=p.add(Engine,{0,1,0});
+ const V scale(.3f,.1f,.3f);
+ const float width=defs[Plate].size.x()*scale.x();
+ const float first=p.find(engine)->extent().x()+width*.5f+.02f;
+ auto plate=[&](int station){
+  int id=p.add(Plate,{first+station*(width+.02f),1,0},0,0,Q::getIdentity(),scale);
+  p.find(id)->material=2;
+  return id;
+ };
+ const int near=plate(0),middle=plate(1),far=plate(2),insulator=plate(3),isolated=plate(4);
+ p.find(insulator)->material=5;
+ p.find(insulator)->custom.thermal=0;
+
+ LocalPartHeat heat;
+ heat.build(p);
+ check(heat.nodes.size()==3&&heat.nodes.contains(near)&&heat.nodes.contains(middle)
+       &&heat.nodes.contains(far)&&!heat.nodes.contains(isolated),"only motor-connected components conduct heat");
+ for(auto& [id,node]:heat.nodes)node.airConductance=0;
+ constexpr float ambient=20,hot=151;
+ map<int,float> motors{{engine,hot}};
+ const auto attached=[](int){return true;};
+ heat.step(.25f,ambient,motors,attached);
+ check(heat.nodes.at(near).celsius>ambient&&heat.nodes.at(middle).celsius==ambient
+       &&heat.nodes.at(far).celsius==ambient,"a step uses the same initial temperatures on every contact");
+ LocalPartHeat cut=heat;
+ map<int,float> cutMotors=motors;
+ const auto middleDetached=[middle](int id){return id!=middle;};
+ for(int i=0;i<500;++i){
+  heat.step(.05f,ambient,motors,attached);
+  cut.step(.05f,ambient,cutMotors,middleDetached);
+ }
+ const float nearC=heat.nodes.at(near).celsius,middleC=heat.nodes.at(middle).celsius,farC=heat.nodes.at(far).celsius;
+ check(nearC>middleC&&middleC>farC&&farC>ambient+20,"heat reaches the far end of an intact chain");
+ check(cut.nodes.at(middle).celsius==ambient&&cut.nodes.at(far).celsius==ambient
+       &&cut.nodes.at(near).celsius>nearC,"a detached bridge opens both heat contacts");
+ double initialEnergy=MotorHeat::capacity(p.find(engine)->mass())*(hot-ambient);
+ double finalEnergy=MotorHeat::capacity(p.find(engine)->mass())*(motors.at(engine)-ambient);
+ for(const auto& [id,node]:heat.nodes)finalEnergy+=node.capacity*(node.celsius-ambient);
+ check(std::abs(finalEnergy-initialEnergy)<30,"network conduction conserves energy");
+ printf("Aluminium chain after 25.25 s: %.2f / %.2f / %.2f C; far end after detachment: %.2f C\n",
+        nearC,middleC,farC,cut.nodes.at(far).celsius);
+
+ std::reverse(p.parts.begin(),p.parts.end());
+ LocalPartHeat reversed;
+ reversed.build(p);
+ for(auto& [id,node]:reversed.nodes)node.airConductance=0;
+ map<int,float> reversedMotors{{engine,hot}};
+ reversed.step(.25f,ambient,reversedMotors,attached);
+ for(int i=0;i<500;++i)reversed.step(.05f,ambient,reversedMotors,attached);
+ check(reversedMotors==motors&&reversed.nodes.at(far).celsius==farC,
+       "part list order does not change temperatures");
+ heat.step(10000.f,ambient,motors,attached);
+ for(const auto& [id,node]:heat.nodes)check(node.celsius>=ambient&&node.celsius<=hot,
+       "long steps do not overshoot the temperature range");
+}
+
 int main(){
  localPartHeat();
+ passiveHeatChain();
  float a=100,b=20;
  float q=ThermalNetwork::exchange(a,2000,b,3000,100,10);
  check(q>0 && a<100 && b>20,"heat flows downhill");

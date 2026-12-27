@@ -116,6 +116,21 @@ void worldPanel(UI& u){
  const char* layers[]={"Выключены","Центр масс","Силы колёс","Температура деталей","Поток воздуха","Узлы механизмов"};
  u.label("Слои лаборатории",x+22,y+321,16,muted);
  if(u.button(x+225,y+313,250,35,layers[labLayer],labLayer!=0))labLayer=(labLayer+1)%6;
+ if(labLayer==3){
+  auto reading=temperatureReading();
+  u.card(x+22,y+354,656,47);
+  if(reading.part){
+   auto color=reading.weakened()?accent:lime;
+   u.label(Str(defs[reading.part->k].name)+" #"+num(reading.part->id),x+34,y+359,16,ink,0,476);
+   u.label(str(reading.celsius,1)+" °C",x+666,y+359,17,color,1);
+   if(!reading.engine)
+    u.label("Жёсткость   "+str(reading.stiffness*100.f,1)+" % от исходной",x+34,y+380,14,color);
+  }else{
+   u.label("Нет данных о температуре деталей",x+34,y+359,16,ink);
+   auto help=sim->plan.thermal.enabled?"Для измерения нужен двигатель.":"Включите «Тепловой контур» в мастерской.";
+   u.label(help,x+34,y+380,14,muted);
+  }
+ }
  static int profileSlot=1;
  static Str profileStatus;
  auto profilePath=std::filesystem::path(getenv("HOME"))/"Library"/"Application Support"/"Kinetika"/"Profiles"/("climate-"+num(profileSlot)+".txt");

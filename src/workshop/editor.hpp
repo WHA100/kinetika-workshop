@@ -8,6 +8,10 @@ struct Editor {
  int logicSel=0,logicFrom=0,logicPort=0,logicPage=0;float logicScroll=0,logicPan=0;int logicDrag=0;float logicDX=0,logicDY=0;
  void logicPanel(UI& u);
  void materialPanel(UI& u);
+ void generatorPanel(UI& u);
+ int generatedKind=GeneratedBeam,generatedMaterial=1,generatedCount=1,generatedGrowth=0;
+ array<array<int,3>,3> generatedDimensions={{{16,16,120},{80,5,80},{28,28,28}}};
+ int placementCopies=1,placementGrowth=0;
  Scenarios::Scenario scenario;
  void scenarioPanel(UI& u);
  void powerPanel(UI& u);
@@ -89,7 +93,7 @@ struct Editor {
   switchPlan(std::move(p));note("Загружен слот "+num(slot));
  }
  void select(int id){cancel();selection=id;}
- void setTool(int k){cancel();tool=k;brush=Part();brush.k=k;}
+ void setTool(int k){cancel();tool=k;brush=Part();brush.k=k;placementCopies=1;placementGrowth=0;}
  V snapped(V p){for(int i=0;i<3;i++)p[i]=clamp(roundf(p[i]/grid)*grid,-60.f,60.f);return p;}
  void rotate(Part& a,int axis,float step=PI/2){
   if(isWheel(a.k)&&axis!=1)return;
@@ -101,13 +105,18 @@ struct Editor {
   auto a=plan.find(selection);if(!a)return;
   Part b=*a;if(across){b.p.setX(-b.p.x());b.q=Q(b.q.x(),-b.q.y(),-b.q.z(),b.q.w());place(b,false);}else{setTool(b.k);brush=b;}
  }
- void place(Part b,bool sym){
-  if(plan.parts.size()+1+(sym&&abs(b.p.x())>.03)>250){note("Лимит сборки 250 деталей");return;}
+ void place(Part b,bool sym,int copies=1,int growthCm=0){
+  if((copies!=1||growthCm!=0)&&!Procedural::validRow(b,copies,growthCm)){
+   note("Недопустимые параметры партии");return;
+  }
+  bool reflected=copies==1&&sym&&abs(b.p.x())>.03f;
+  if(plan.parts.size()+copies+reflected>250){note("Лимит сборки 250 деталей");return;}
   checkpoint();
-  auto put=[&](){b.id=plan.next++;keepAbove(b);plan.parts.push_back(b);};
-  put();
-  if(sym&&abs(b.p.x())>.03){b.p.setX(-b.p.x());b.q=Q(b.q.x(),-b.q.y(),-b.q.z(),b.q.w());put();}
-  if(!IsKeyDown(KEY_LEFT_SHIFT))select(b.id);
+  auto put=[&](Part part){part.id=plan.next++;keepAbove(part);plan.parts.push_back(part);return part.id;};
+  int last=0;
+  for(int index=0;index<copies;++index)last=put(Procedural::rowPart(b,index,copies,growthCm));
+  if(reflected){b.p.setX(-b.p.x());b.q=Q(b.q.x(),-b.q.y(),-b.q.z(),b.q.w());last=put(b);}
+  if(!IsKeyDown(KEY_LEFT_SHIFT))select(last);
  }
  void updateCamera(UI& u){
   V f=V(sinf(yaw)*cosf(pitch),sinf(pitch),cosf(yaw)*cosf(pitch));
@@ -227,7 +236,7 @@ struct Editor {
    }
    if(brush.id==0)brush.parent=id?plan.find(id)->group():0;
    keepAbove(brush);ghost=true;
-   if(u.click)place(brush,mirror);
+   if(u.click)place(brush,mirror,placementCopies,placementGrowth);
   }else if(u.click){
    select(id);
    if(id){drag=true;moved=false;startP=plan.find(id)->p;mouseDown=GetMousePosition();}
@@ -324,7 +333,7 @@ void Editor::inspector(UI& u,Renderer& r,float x,float y){
   }
  }else{
   u.icon(r,a->k,x+110,y+45,140);y+=103;
-  u.label("Нажмите на место установки",x+110,y,15,ink,.5);y+=26;
+  u.label(placementCopies>1?"Нажмите для размещения ряда":"Нажмите на место установки",x+110,y,15,ink,.5);y+=26;
  }
  y+=4;u.label("ПОВОРОТ",x,y,12,muted);y+=21;
  for(int i=0;i<3;i++)if(u.button(x+i*75,y,69,30,Str(1,"XYZ"[i])+"  90°",false,14)){edit();rotate(*a,i);keepAbove(*a);}
@@ -337,7 +346,8 @@ void Editor::inspector(UI& u,Renderer& r,float x,float y){
  }
  y+=28;
  if(placing){
-  if(u.button(x,y,220,32,mirror?"Зеркало включено":"Зеркало выключено",mirror))mirror=!mirror;
+  if(placementCopies>1)u.label("Ряд по X   /   "+num(placementCopies)+" деталей",x,y+8,15,muted);
+  else if(u.button(x,y,220,32,mirror?"Зеркало включено":"Зеркало выключено",mirror))mirror=!mirror;
   if(rearMotor(tool)&&plan.parts.size()<250&&plan.parts.size()>0){
    if(u.button(x,y+40,220,34,"Поставить сзади",true,15)){
     checkpoint();int id=plan.mount(tool,a->paint);select(id);resetView();yaw=.85;dist=max(10.3f,dist);
@@ -387,6 +397,7 @@ void Editor::dialog(UI& u){
  if(menu==9){scenarioPanel(u);return;}
  if(menu==10){watercraftPanel(u);return;}
  if(menu==11){transportPanel(u);return;}
+ if(menu==12){generatorPanel(u);return;}
  u.lock=false;u.rect(0,0,u.w,u.h,rgb(0x040608,182));
  float w=menu==1?1029:784,h=menu==1?597:652,x=(u.w-w)/2,y=(u.h-h)/2;
  u.card(x,y,w,h);
@@ -440,6 +451,7 @@ void Editor::dialog(UI& u){
 }
 #include "logic_editor.inl"
 #include "material_editor.inl"
+#include "generator_panel.inl"
 #include "power_editor.inl"
 #include "scenario_editor.inl"
 #include "transport_editor.inl"
@@ -463,7 +475,7 @@ bool Editor::draw(UI& u,Renderer& r){
  float x=15,y=78;
  u.card(x,y,242,u.h-y-64);
  u.label("Детали",x+14,y+13,21);
- u.label(num(Count),x+225,y+18,15,muted,1);
+ if(u.button(x+102,y+9,128,32,"Генератор",false,14)){menu=12;u.click=false;}
  const char* tabs[]={"Шасси","Привод","Узлы","Полёт","Кузов","Новое"};
  for(int i=0;i<3;i++)if(u.button(x+12+i*74,y+51,69,32,tabs[i],i==tab,14)){tab=i;scroll=0;}
  for(int i=3;i<6;i++)if(u.button(x+12+(i-3)*74,y+88,69,31,tabs[i],i==tab,14)){tab=i;scroll=0;}

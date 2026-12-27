@@ -1,20 +1,10 @@
-# Сборка KINETIKA 2.23
+# Build KINETIKA 2.26
 
-В этом репозитории хранятся исходники, модели Blender, игровые ресурсы, зависимости и лицензии. Репозиторий и выпуски доступны аккаунтам GitHub, которым предоставлен доступ.
+The workshop source is at the repository root. The Windows port and its dependency sources are in `windows/`.
 
-## Windows x64
+## macOS 15.1 or later
 
-[Скачайте ZIP готовой игры](https://github.com/WHA100/kinetika-workshop/releases/download/v2.23/Kinetika-2.23-Windows-x64.zip), распакуйте в отдельную папку и запустите `Kinetika.exe`. Оставьте папку `assets` рядом с исполняемым файлом. Инструкция по запуску в VirtualBox с программным OpenGL находится в папке сборки. Исходники порта и команды компиляции находятся в [windows/](windows/README.md).
-
-## macOS Universal, macOS 15.1 и новее
-
-В готовой сборке есть срезы Apple Silicon и Intel. Чтобы получить приложение целиком, клонируйте репозиторий с аккаунта GitHub, у которого есть доступ.
-
-```sh
-gh repo clone WHA100/kinetika-workshop -- --depth 1
-```
-
-Откройте `builds/macos-universal/Kinetika 2.23 Sequoia.app`. Для сборки из исходников нужны Xcode Command Line Tools, CMake и Ninja. Команды из корня репозитория собирают Bullet и raylib для обеих архитектур под macOS 15.1.
+Install the Xcode Command Line Tools, CMake, and Ninja. From the repository root, build the static dependencies and the Universal app.
 
 ```sh
 cmake -S macos/dependencies -B build/deps -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -26,7 +16,20 @@ cmake -S . -B build/game -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_OSX_ARCHITECTURES='arm64;x86_64'
 cmake --build build/game --parallel 4
 ctest --test-dir build/game --output-on-failure --parallel 4
-codesign --verify --deep --strict build/game/Kinetika.app
+open build/game/Kinetika.app
 ```
 
-Полная сборка копирует ресурсы в `build/game/Kinetika.app` и запускает эталонные проверки механики. Лабораторные команды описаны в [LAB.md](LAB.md).
+See [LAB.md](LAB.md) for the physics lab formats and experiments.
+
+## Windows x64
+
+Install CMake, Ninja, and a C++20-compatible MinGW-w64 compiler. Run these commands in a shell with that compiler on the path.
+
+```powershell
+cmake -S windows -B windows/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build windows/build --parallel 4
+ctest --test-dir windows/build --output-on-failure --parallel 4
+.\windows\build\Kinetika.exe
+```
+
+The build copies `assets` and `licenses` next to the executable. Launch the game with those files in place. The published Windows release uses OpenGL 3.3 and includes instructions for VirtualBox.

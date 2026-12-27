@@ -48,6 +48,8 @@ foreach(pair "ArticulatedTrucks;haul" "SharedMapAndStandaloneParts;shared")
 endforeach()
 add_test(NAME TransportClasses COMMAND TransportTests)
 add_test(NAME LocalPartHeat COMMAND ThermalTests)
+add_test(NAME TemperatureDiagnostics COMMAND InteractionTests temperatureDiagnostics)
+add_test(NAME ProceduralPartWorkshop COMMAND InteractionTests proceduralWorkshop)
 add_custom_command(TARGET Kinetika POST_BUILD
  COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/assets" "$<TARGET_FILE_DIR:Kinetika>/assets"
  COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/licenses" "$<TARGET_FILE_DIR:Kinetika>/licenses")

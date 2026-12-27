@@ -50,9 +50,10 @@ struct SoftBody {
   if(absorber(p.k))elasticLimit=.012f;
   if(p.k==VelaGlass)yield=.02f;
   // Calibrated game-scale properties. Geometry and mass are supplied by Part.
-  if(p.material){
-   rubber=p.material==3;
-   switch(p.material){
+  int profile=p.materialKind();
+  if(profile){
+   rubber=profile==3;
+   switch(profile){
     case 1:stiffness=1.56f;yield=.073f;hardening=.14f;break;
     case 2:stiffness=.55f;yield=.048f;hardening=.10f;break;
     case 3:stiffness=.07f;yield=.64f;hardening=.02f;break;

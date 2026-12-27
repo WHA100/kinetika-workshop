@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(Kinetika VERSION 2.23 LANGUAGES CXX OBJCXX)
+project(Kinetika VERSION 2.26 LANGUAGES CXX OBJCXX)
 if(NOT APPLE)
   message(FATAL_ERROR "The included static libraries are for Apple Silicon macOS.")
 endif()
@@ -49,7 +49,7 @@ add_test(NAME PhysicsAndSaves COMMAND PhysicsTests)
 add_test(NAME ControlledCrashes COMMAND PhysicsTests bench)
 add_test(NAME TimedCircuit COMMAND PhysicsTests lap)
 add_test(NAME Components COMMAND PhysicsTests components)
-set_target_properties(Kinetika PROPERTIES MACOSX_BUNDLE_ICON_FILE "Kinetika.icns" MACOSX_BUNDLE_GUI_IDENTIFIER "local.workshop.kinetika" MACOSX_BUNDLE_BUNDLE_VERSION "2.23" MACOSX_BUNDLE_SHORT_VERSION_STRING "2.23" MACOSX_BUNDLE_BUNDLE_NAME "Kinetika")
+set_target_properties(Kinetika PROPERTIES MACOSX_BUNDLE_ICON_FILE "Kinetika.icns" MACOSX_BUNDLE_GUI_IDENTIFIER "local.workshop.kinetika" MACOSX_BUNDLE_BUNDLE_VERSION "2.26" MACOSX_BUNDLE_SHORT_VERSION_STRING "2.26" MACOSX_BUNDLE_BUNDLE_NAME "Kinetika")
 add_custom_target(PackageGame ALL
  COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/SignatureStage/Contents"
  COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_BUNDLE_DIR:Kinetika>/Contents/Resources/source" "$<TARGET_BUNDLE_DIR:Kinetika>/Contents/Resources/assets" "$<TARGET_BUNDLE_DIR:Kinetika>/Contents/Resources/licenses"
@@ -161,3 +161,5 @@ add_test(NAME FatigueCyclesAndPersistence COMMAND FatigueTests)
 add_executable(ThermalTests src/tests/thermal_tests.cpp)
 target_link_libraries(ThermalTests PRIVATE Kinetika::Physics)
 add_test(NAME ThermalNetworkConservation COMMAND ThermalTests)
+add_test(NAME TemperatureDiagnostics COMMAND InteractionTests temperatureDiagnostics)
+add_test(NAME ProceduralPartWorkshop COMMAND InteractionTests proceduralWorkshop)
