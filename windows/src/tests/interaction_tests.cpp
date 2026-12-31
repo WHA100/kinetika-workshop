@@ -1,4 +1,5 @@
 #include "play.hpp"
+#include "composite_tools.hpp"
 #include <iostream>
 namespace fs=std::filesystem;
 static void check(bool result,const char* msg){if(!result)throw runtime_error(msg);}
@@ -203,6 +204,154 @@ static void proceduralWorkshop(){
         beam.mass(),aluminium.mass(),aluminiumC,glassC);
 }
 
+static void generatedProfilePhysics(){
+ auto temp=fs::temp_directory_path()/("kinetika-profile-"+to_string(chrono::steady_clock::now().time_since_epoch().count())+".kin");
+ Plan saved;saved.preset(4);
+ for(int kind:{GeneratedRod,GeneratedTriangle}){
+  Part sample=Procedural::make(kind,{20,20,100},1);
+  sample.p=V(0,1,0);sample.id=saved.next++;
+  saved.parts.push_back(sample);
+  const auto surface=catalogVertices(kind);
+  double volume=0;
+  for(size_t i=0;i<surface.size();i+=3){
+   auto point=[&](size_t j){const auto& v=surface[i+j];return V(v.p[0],v.p[1],v.p[2])*sample.scale;};
+   volume+=point(0).dot(point(1).cross(point(2)))/6.;
+  }
+  check(abs(volume*7850-sample.mass())<.005f,"rendered volume matches solid material mass");
+  Plan fixture;fixture.preset(4);fixture.parts.push_back(sample);
+  Simulation run(fixture);
+  const auto& group=run.links.at(0);
+  check(run.child.at(sample.id)->getShapeType()==CONVEX_HULL_SHAPE_PROXYTYPE,"profiles use hulls for collision");
+  check((group.com-sample.massCenter()).length()<.0001f,"body uses the polygon mass center");
+  V moment=Procedural::localInertia(sample,sample.mass());
+  V inverse=group.body->getInvInertiaDiagLocal();
+  check((moment*inverse-ONE).length()<.0001f,"initial rigid inertia comes from section moments");
+  auto hit=[&](float x,float y){
+   T transform=run.pose(sample);
+   V from=transform*V(x,y,-1),to=transform*V(x,y,1);
+   btCollisionWorld::ClosestRayResultCallback trace(from,to);
+   run.world.rayTest(from,to,trace);
+   return trace.m_collisionObject==group.body;
+  };
+  check(hit(0,0)&&!hit(.089f,.079f),"ray hits the section and misses its empty bounding-box corner");
+  float expected=kind==GeneratedRod?243.81f:157.f;
+  check(abs(sample.mass()-expected)<.03f,"known polygon mass fixture");
+  printf("%s %.2f kg, center Y %.4f m, axial inertia %.4f kg m^2\n",
+         defs[kind].name,sample.mass(),group.com.y(),moment.z());
+ }
+ check(saved.save(temp.string()),"save both profiles");
+ Plan restored;
+ check(restored.load(temp.string()),"open both profiles");
+ fs::remove(temp);
+ check(restored.parts.size()==2&&restored.parts[0].k==GeneratedRod&&restored.parts[1].k==GeneratedTriangle
+       &&restored.parts[0].scale==saved.parts[0].scale&&restored.parts[1].material==1,
+       "generated profile IDs, dimensions and materials survive persistence");
+}
+static void hollowProfilePhysics(){
+ auto temp=fs::temp_directory_path()/("kinetika-tube-"+to_string(chrono::steady_clock::now().time_since_epoch().count())+".kin");
+ Plan saved;saved.preset(4);
+ Part tube=Procedural::make(GeneratedTube,{20,20,100},1);
+ tube.tubeWall=.02f;tube.p=Y;tube.id=saved.next++;
+ check(tube.validTubeWall()&&abs(tube.mass()-113.04f)<.001f,"tube mass excludes the 160 mm bore");
+ Part thinner=tube;thinner.tubeWall=.01f;
+ check(abs(thinner.mass()-59.66f)<.001f,"thickness changes mass at the same outer dimensions");
+ check(abs(Procedural::surfaceArea(tube)-1.4688f)<.0001f,"cooling area includes outer and inner walls and both rims");
+ saved.parts.push_back(tube);
+ check(saved.save(temp.string()),"save hollow tube");
+ Plan loaded;
+ check(loaded.load(temp.string())&&loaded.parts.size()==1&&loaded.parts[0].k==GeneratedTube
+       &&loaded.parts[0].tubeWall==tube.tubeWall,"wall thickness survives reopening");
+ Simulation run(loaded);
+ auto* compound=static_cast<btCompoundShape*>(run.child.at(tube.id));
+ check(compound->isCompound()&&compound->getNumChildShapes()==4,"four collision walls");
+ V inertia=Procedural::localInertia(tube,tube.mass());
+ check(abs(inertia.z()-tube.mass()*(.04f+.0256f)/6.f)<.0001f
+       &&(inertia*run.links.at(0).body->getInvInertiaDiagLocal()-ONE).length()<.0001f,
+       "hollow section moment reaches Bullet");
+ auto ray=[&](float x,float y){
+  T pose=run.pose(tube);
+  V a=pose*V(x,y,-1),b=pose*V(x,y,1);
+  btCollisionWorld::ClosestRayResultCallback hit(a,b);
+  run.world.rayTest(a,b,hit);
+  return hit.m_collisionObject==run.links.at(0).body;
+ };
+ check(!ray(0,0)&&ray(.09f,0)&&ray(0,.09f),"through bore is open and both wall families collide");
+ tube.tubeWall=.2f;saved.parts[0]=tube;
+ check(saved.save(temp.string())&&!loaded.load(temp.string()),"read rejects invalid wall without accepting a filled bore");
+ fs::remove(temp);
+ printf("20 mm wall: %.2f kg, 10 mm wall: %.2f kg, axial inertia %.4f kg m^2\n",
+        run.plan.parts[0].mass(),thinner.mass(),inertia.z());
+}
+#include "part_library_tests.inl"
+#include "mirror_balance_tests.inl"
+static void customCompoundPhysics(){
+ partLibraryRoundTrip();
+ for(int axis=0;axis<3;++axis)for(int side:{-1,1}){
+  vector<PartBox> draft={PartBox{}};
+  check(CompositeTools::append(draft,0,axis,side),"copy on a selected face");
+  check(!CompositeTools::append(draft,0,axis,side)&&draft.size()==2,"occupied face leaves the draft unchanged");
+  for(float size:{.55f,.08f}){
+   CompositeTools::resizeBlock(draft,1,axis,size);
+   check(CompositeTools::valid(draft)&&abs(draft[1].center[axis]-side*(draft[0].size[axis]+size)*.5f)<.00001f,
+         "resize holds the shared face in both directions");
+  }
+ }
+ auto channel=CompositeTools::bracket(true);
+ check(channel.size()==3&&CompositeTools::valid(channel),"three-block channel");
+ CompositeTools::resizeBlock(channel,0,1,.04f);
+ check(CompositeTools::valid(channel),"both walls stay on the resized web");
+ vector<PartBox> chain={PartBox{}};
+ for(int i=1;i<Part::maxBoxes;++i)check(CompositeTools::append(chain,i-1,0,1),"branch from the last block");
+ check(!CompositeTools::append(chain,0,0,-1)&&chain.size()==Part::maxBoxes,"block limit");
+
+ Editor editor;
+ editor.plan.preset(4);
+ Part sample;sample.k=GeneratedComposite;sample.material=5;
+ sample.custom.density=1000;sample.custom.stiffness=.42f;sample.custom.yield=.031f;
+ sample.custom.friction=.43f;sample.custom.thermal=12;
+ sample.p=V(0,1,0);
+ auto recipe=CompositeTools::bracket(false);
+ check(sample.setBoxes(recipe),"face-connected L section");
+ check(abs(sample.mass()-24.f)<.001f&&abs(Procedural::surfaceArea(sample)-.68f)<.0001f,
+       "material mass and exposed area are calculated from both boxes");
+ check((sample.massCenter()-(sample.p+V(-.05f,-.05f,0))).length()<.0001f,"offset center of mass");
+ Part invalid=sample;
+ recipe[1].center=O;
+ check(!invalid.setBoxes(recipe)&&invalid.boxes.size()==2,"intersecting boxes are rejected atomically");
+ recipe[1].center=V(0,1,0);
+ check(!invalid.setBoxes(recipe),"separated boxes cannot be a rigid part");
+
+ editor.place(sample,false);
+ check(editor.plan.parts.size()==1,"custom geometry uses the ordinary assembly placement");
+ auto path=fs::temp_directory_path()/("kinetika-compound-"+to_string(chrono::steady_clock::now().time_since_epoch().count())+".kin");
+ check(editor.plan.save(path.string()),"save an authored shape");
+ Plan reopened;
+ check(reopened.load(path.string()),"reopen an authored shape");
+ fs::remove(path);
+ const Part& authored=reopened.parts[0];
+ check(authored.k==GeneratedComposite&&authored.boxes.size()==2&&abs(authored.mass()-24.f)<.001f
+       &&authored.custom.density==1000&&authored.custom.thermal==12,"geometry and a custom material round trip");
+
+ Simulation run(reopened);
+ check(abs(run.links.at(0).body->getFriction()-.43f)<.0001f
+       &&abs(run.soft.at(authored.id).stiffness-.42f)<.0001f
+       &&abs(run.soft.at(authored.id).yield-.031f)<.0001f,
+       "custom material affects rigid contact and soft-body properties");
+ auto* shape=static_cast<btCompoundShape*>(run.child.at(authored.id));
+ check(shape->getNumChildShapes()==2,"both boxes become separate collision children");
+ V expected=Procedural::localInertia(authored,authored.mass());
+ check((expected*run.links.at(0).body->getInvInertiaDiagLocal()-ONE).length()<.0001f,
+       "compound inertia reaches the body");
+ auto hit=[&](float x,float y){
+  auto pose=run.pose(authored);
+  V a=pose*V(x,y,-1),b=pose*V(x,y,1);
+  btCollisionWorld::ClosestRayResultCallback trace(a,b);run.world.rayTest(a,b,trace);
+  return trace.m_collisionObject==run.links.at(0).body;
+ };
+ check(hit(.15f,-.10f)&&hit(-.15f,.10f)&&!hit(.15f,.10f),"collision preserves the L-section notch");
+ printf("Authored L section %.2f kg, exposed area %.3f m^2, friction %.2f, axial inertia %.4f kg m^2\n",
+        authored.mass(),Procedural::surfaceArea(authored),run.links.at(0).body->getFriction(),expected.z());
+}
 static void temperatureDiagnostics(){
  Play play;
  check(!play.temperatureReading().part,"no temperature reading before a run");
@@ -320,5 +469,9 @@ int main(int argc,char** argv){
  else if(name=="scene")sceneSuite();
  else if(name=="temperatureDiagnostics")temperatureDiagnostics();
  else if(name=="proceduralWorkshop")proceduralWorkshop();
+ else if(name=="generatedProfilePhysics")generatedProfilePhysics();
+ else if(name=="hollowProfilePhysics")hollowProfilePhysics();
+ else if(name=="customCompoundPhysics")customCompoundPhysics();
+ else if(name=="mirrorAndBalance")mirrorAndBalance();
  else return 2;
 }

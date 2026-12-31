@@ -1,0 +1,7 @@
+part "Усилитель стабилизатора" {
+  material polymer
+  geometry {
+    block(width: 2790, height: 82, length: 910, hollow: true, wall: 9)
+  }
+  module plane tune 176
+}

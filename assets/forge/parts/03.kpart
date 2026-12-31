@@ -1,0 +1,7 @@
+part "Пик I3" {
+  material aluminum
+  geometry {
+    engine(cylinders: 3, layout: inline, bore: 88, stroke: 84,
+           compression: 10.8, rpm: 8700, boost: 1.37)
+  }
+}

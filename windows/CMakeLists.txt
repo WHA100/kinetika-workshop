@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(Kinetika VERSION 2.26 LANGUAGES C CXX)
+project(Kinetika VERSION 2.34 LANGUAGES C CXX)
 if(WIN32)
   include(cmake/Windows.cmake)
   return()
@@ -53,7 +53,7 @@ add_test(NAME PhysicsAndSaves COMMAND PhysicsTests)
 add_test(NAME ControlledCrashes COMMAND PhysicsTests bench)
 add_test(NAME TimedCircuit COMMAND PhysicsTests lap)
 add_test(NAME Components COMMAND PhysicsTests components)
-set_target_properties(Kinetika PROPERTIES MACOSX_BUNDLE_ICON_FILE "Kinetika.icns" MACOSX_BUNDLE_GUI_IDENTIFIER "local.workshop.kinetika" MACOSX_BUNDLE_BUNDLE_VERSION "2.26" MACOSX_BUNDLE_SHORT_VERSION_STRING "2.26" MACOSX_BUNDLE_BUNDLE_NAME "Kinetika")
+set_target_properties(Kinetika PROPERTIES MACOSX_BUNDLE_ICON_FILE "Kinetika.icns" MACOSX_BUNDLE_GUI_IDENTIFIER "local.workshop.kinetika" MACOSX_BUNDLE_BUNDLE_VERSION "2.34" MACOSX_BUNDLE_SHORT_VERSION_STRING "2.34" MACOSX_BUNDLE_BUNDLE_NAME "Kinetika")
 add_custom_target(PackageGame ALL
  COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/SignatureStage/Contents"
  COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_BUNDLE_DIR:Kinetika>/Contents/Resources/source" "$<TARGET_BUNDLE_DIR:Kinetika>/Contents/Resources/assets" "$<TARGET_BUNDLE_DIR:Kinetika>/Contents/Resources/licenses"

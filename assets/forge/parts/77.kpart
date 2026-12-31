@@ -1,0 +1,6 @@
+part "Палуба катамарана" {
+  material aluminum
+  geometry {
+    block(width: 2590, height: 185, length: 1730, hollow: true, wall: 14)
+  }
+}

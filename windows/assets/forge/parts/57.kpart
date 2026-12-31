@@ -1,0 +1,7 @@
+part "Левиафан B16" {
+  material aluminum
+  geometry {
+    engine(cylinders: 16, layout: boxer, bore: 140, stroke: 110,
+           compression: 15.5, rpm: 6500, boost: 2.35)
+  }
+}

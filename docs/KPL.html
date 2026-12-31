@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KPL в KINETIKA 2.34 · От первой детали до погружения</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f2f3ef;color:#17252d;font:17px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main,header>div{max-width:1060px;margin:auto;padding:30px 4vw}header{background:#121d24;color:#eef6f7;border-bottom:5px solid #ff793d}h1,h2,h3{letter-spacing:-.03em;line-height:1.13;text-wrap:balance}h1{font-size:clamp(34px,5.4vw,60px);margin:18px 0 12px}h2{font-size:clamp(26px,3vw,38px);margin:12px 0 20px}h3{font-size:22px;margin-top:24px}header p{max-width:735px;color:#cad9df}header strong,.number{font-weight:750;letter-spacing:.13em;font-size:13px;text-transform:uppercase}header strong{color:#ff925e}.number{color:#b43e0a}a{color:#006556;text-underline-offset:3px;font-weight:600}nav{display:flex;flex-wrap:wrap;gap:14px 22px;margin-top:24px;font-size:15px}nav a{color:#a7f1cf}section{margin:14px 0 44px;padding-bottom:24px;border-bottom:1px solid #c9d5d5}li{margin:8px 0}ol{padding-left:24px}li::marker{font-weight:bold;color:#a23a10}figure{margin:22px 0}img{display:block;width:100%;height:auto;border-radius:12px}figcaption{font-size:14px;color:#435966;margin:7px 0 0}.note{border-left:4px solid #008878;background:#ddede6;padding:14px 18px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.grid p{margin:0 0 10px}.grid>div{background:white;border-radius:10px;padding:18px 22px}.grid h3{margin:0 0 12px}button{background:#ff874d;color:#151c21;padding:9px 16px;border:0;border-radius:7px;font:inherit;font-weight:bold;cursor:pointer}code,kbd,pre{font:normal .91em/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}kbd{background:white;border:1px solid #b5c3c6;border-radius:4px;padding:2px 6px}pre{padding:18px;background:#17242c;color:#c3ffe4;border-radius:10px;white-space:pre-wrap;word-break:break-word}dt{font-weight:700;margin:14px 0 2px}dd{margin:0}footer{font-size:14px;color:#53656b}details{margin-top:16px}summary{cursor:pointer;color:#006556;font-weight:700}#message{font-size:14px;margin-left:10px}p,li{max-width:90ch}.links{display:flex;gap:16px;flex-wrap:wrap}
+@media(max-width:720px){.grid{grid-template-columns:1fr}body{font-size:16px}main,header>div{padding:22px 5vw}}
+@page{size:A4;margin:13mm 14mm}
+@media print{body{background:white;color:black;font-size:10.4pt;line-height:1.34}main,header>div{padding:0}header{background:white;color:black;border-bottom:1px solid #aaa;margin-bottom:12pt}header p,header strong,a,.number,figcaption{color:#222}header p{margin:5pt 0 10pt}nav,button,footer,#message,.links{display:none}section{margin:0;border:0;padding:0;break-before:page}section:first-child{break-before:auto}h1{font-size:25pt;margin:6pt 0}h2{font-size:19pt;margin:5pt 0 10pt}h3{font-size:13pt;margin-top:10pt}figure{margin:10pt 0;break-inside:avoid}figcaption{font-size:9pt}img{width:auto;max-width:100%;max-height:105mm;margin:auto;border-radius:0}p,li{margin-block:5pt}.note,.grid>div{padding:6pt;background:white;border:1px solid #bbc1bc}.grid{grid-template-columns:1fr 1fr}.grid h3,.grid p{margin:4pt 0}pre{font-size:8.5pt;color:black;background:white;border:1px solid #ccc;padding:8pt}dt,dd,li{break-inside:avoid}dt{break-after:avoid}}
+
+html{scroll-behavior:auto}body{overflow-wrap:anywhere}
+header span{color:#ff915d}.links{align-items:center;font-size:.95em}.links span{color:#006556}pre{tab-size:2}
+table{width:100%;border-collapse:collapse;font-size:.95em}th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #bdceca}th{background:#dfe9e6}td:first-child{width:30%}code{color:#0a564d;font-weight:600}tr{break-inside:avoid}
+@media(max-width:600px){pre{padding:11px;font-size:13px}td,th{padding:8px 4px}kbd{padding:2px 3px}ol{padding-left:20px}}
+@media print{pre{break-inside:avoid;margin:6pt 0;font-size:9pt;line-height:1.28}img{max-height:87mm}th,td{padding:4pt 5pt}a{color:inherit;text-decoration:none}.number{font-size:9pt}h3{break-after:avoid}.note{margin:8pt 0}figure{margin-block:7pt}header span{color:#333}}
+</style></head>
+<body><header id="start"><div><strong>KINETIKA &nbsp; / &nbsp; 2.34 &nbsp; / &nbsp; Part Forge</strong>
+<h1>Как собрать деталь<br>по коду <span>KPL</span></h1>
+<p>Прорежьте отверстие в профиле, настройте V16 и отправьте «Наутилус» под воду. Для начала хватит одной правки в готовом тексте. Все примеры можно вставить прямо в игру.</p>
+<nav><a href="#open">Где писать</a><a href="#profile">Профиль</a><a href="#engine">V16</a><a href="#hull">Корпус</a><a href="#dive">Погружение</a><a href="#save">Сохранение</a><a href="#fields">Справочник</a><a href="#fix">Ошибки</a></nav>
+</div></header>
+<main><section id="open"><div class="number">01 &nbsp; Начало</div>
+<h2>Откройте «Код KPL»</h2>
+<ol><li>В мастерской нажмите <b>Part Forge</b> слева над каталогом деталей. Сразу откроется вкладка <b>Код KPL</b>.</li>
+<li>Выберите <b>Уроки KPL → Полый профиль → Открыть в коде</b>. Можно также нажать <b>Копировать код</b> под примером в этой инструкции, затем <b>Вставить вместо</b> в игре. Кнопка заменит весь текст. Сохраните ценный черновик заранее.</li>
+<li>Найдите <code>wall: 5</code>, выделите цифру и введите <code>8</code>. Под текстом появится зелёная метка <b>Код применён</b>. Справа изменится масса. «Узлы», «Каркас» и «Крепления» показывают устройство модели.</li></ol><figure><a href="KPL/main.png"><img src="KPL/main.png" alt="Слева вы правите текст. Справа игра показывает последнюю построенную форму и её свойства."></a><figcaption>Слева вы правите текст. Справа игра показывает последнюю построенную форму и её свойства.</figcaption></figure>
+<p class="note"><b>Своя деталь с чистого листа.</b> Нажмите <b>+ Фрагмент кода → С нуля</b>. Получится стальной блок. Измените имя в двойных кавычках, габариты и материал. Вернуть предыдущую версию поможет <b>Отмена</b>.</p></section>
+<section id="profile"><div class="number">02 &nbsp; Геометрия</div><h2>Профиль с поперечным отверстием</h2><pre id="kProfile-120"># Задача 1. Увеличьте толщину стенок с 5 до 8 мм
+part "Профиль 120" {
+  material aluminum
+  geometry {
+    block(width: 120, height: 80, length: 240,
+          wall: 5, hollow: true)
+    subtract cylinder(axis: X, width: 32, length: 160,
+                      x: 0, y: 0, z: 40)
+  }
+}</pre><div class="links"><button type="button" data-code="kProfile-120">Копировать код</button><a href="KPL/Profile-120.kpart" download>Скачать .kpart</a><span role="status"></span></div>
+<ol><li>Строка с <code>#</code> подсказывает задачу. В <code>part</code> задайте имя заготовки, а в <code>material</code> — материал. Здесь выбран алюминий.</li>
+<li>Внутри <code>geometry</code> поставьте первой основную форму. <code>block</code> создаёт блок шириной 120, высотой 80 и длиной 240 мм. Пара <code>hollow: true</code> и <code>wall: 5</code> оставляет стенки толщиной 5 мм.</li>
+<li><code>subtract cylinder</code> вырезает канал диаметром 32 мм. Ось <code>X</code> проходит поперёк ширины. Длина режущего цилиндра 160 мм больше ширины профиля, поэтому отверстие проходит сквозь обе стенки.</li>
+<li><code>x, y, z</code> сдвигают центр выреза. Поменяйте <code>z: 40</code> на <code>z: -40</code> и проследите за отверстием.</li></ol>
+<p class="note">У исходного профиля масса <b>1,21 кг</b>. При <code>wall: 8</code> получится <b>1,87 кг</b>. Все размеры указаны в миллиметрах. После выреза контур и масса рассчитываются по сетке, поэтому край окружности может стать ступенчатым.</p>
+<h3>Как добавить выступ</h3><p>Поставьте курсор перед закрывающей скобкой раздела <code>geometry</code>. Нажмите <b>+ Фрагмент кода → Нарастить</b>. Вставленная операция <code>union block</code> добавит материал. Выступ должен соприкасаться с основой. Изменяйте его размеры и смещение, пока модель остаётся цельной.</p></section>
+<section id="engine"><div class="number">03 &nbsp; Силовая установка</div><h2>Как прибавить мощность V16</h2><pre id="kStorm-V16"># Задача 2. Сравните мощность при двух значениях наддува
+part "Шторм V16" {
+  material aluminum
+  geometry {
+    engine(cylinders: 16, layout: V,
+           bore: 118, stroke: 108, compression: 10.4,
+           rpm: 7800, boost: 1.80)
+  }
+}</pre><div class="links"><button type="button" data-code="kStorm-V16">Копировать код</button><a href="KPL/Storm-V16.kpart" download>Скачать .kpart</a><span role="status"></span></div>
+<p><code>engine</code> собирает мотор. В первой строке параметров выбраны 16 цилиндров и V-образная компоновка. Во второй заданы диаметр цилиндра 118 мм, ход поршня 108 мм и степень сжатия 10,4. В последней — 7800 об/мин и наддув 1,80 бар.</p>
+<p>Замените <code>boost: 1.80</code> на <code>boost: 2.20</code>. Для дробных чисел используйте точку. Рабочий объём останется 18,90 л.</p>
+<table><thead><tr><th>Наддув</th><th>Мощность</th><th>Момент</th></tr></thead><tbody><tr><td>1,80 бар</td><td>2737 кВт</td><td>3765 Н·м</td></tr><tr><td>2,20 бар</td><td>3098 кВт</td><td>4262 Н·м</td></tr></tbody></table>
+<figure><a href="KPL/engine.png"><img src="KPL/engine.png" alt="Проверьте значения справа. У новой заготовки двигателя внизу появляется кнопка «Заменить ДВС»."></a><figcaption>Проверьте значения справа. У новой заготовки двигателя внизу появляется кнопка «Заменить ДВС».</figcaption></figure>
+<p><b>Для заезда</b> откройте сборку с бензиновым мотором, например Vela V12. Войдите в Part Forge через каталог, загрузите этот пример и нажмите <b>Заменить ДВС</b>. Игра заменит первый ДВС. Проверьте габариты нового двигателя, сохраните сборку в свободный слот и нажмите <b>Запуск</b>.</p></section>
+<section id="hull"><div class="number">04 &nbsp; Плавучесть</div><h2>Как меняется объём корпуса</h2><pre id="kHull"># Задача 3. Измените длину корпуса в миллиметрах
+part "Корпус Наутилус" {
+  material aluminum
+  geometry {
+    cylinder(width: 1500, length: 5400,
+             wall: 18, hollow: true)
+  }
+  module hull
+  tune 100
+}</pre><div class="links"><button type="button" data-code="kHull">Копировать код</button><a href="KPL/Hull.kpart" download>Скачать .kpart</a><span role="status"></span></div>
+<p><code>cylinder</code> задаёт цилиндр диаметром 1500 мм и длиной 5400 мм. В стенке толщиной 18 мм используется алюминий. <code>module hull</code> сообщает симулятору, что герметичный цилиндр вытесняет воду всем внешним объёмом. Оставьте <code>tune 100</code> без изменений.</p>
+<p>Измените <code>length: 5400</code> на <code>length: 5600</code>. Масса детали вырастет с <b>1207,97 до 1252,71 кг</b>. При полном погружении наружный объём вырастет с <b>9434 до 9783 л</b>. Вода сильнее выталкивает удлинённый корпус.</p>
+<figure><a href="KPL/hull.png"><img src="KPL/hull.png" alt="Для плавучей оболочки справа в строке «Модуль» должно стоять «Корпус»."></a><figcaption>Для плавучей оболочки справа в строке «Модуль» должно стоять «Корпус».</figcaption></figure>
+<p class="note">Урок строит только оболочку. Для погружения понадобятся ещё цистерна, привод, винт и руль. В следующем опыте все они уже установлены. Начните со штатной длины 5400 мм.</p><p><b>Границы модели.</b> Вода действует внутри бассейнов. Игра оценивает погружение корпуса по 24 поперечным сечениям. Для обычных деталей используется приближённая оценка по габаритам. У лодки с модулем hull плавучесть задают сами корпуса. Установленные на них детали добавляют массу. Повреждение корпуса снижает плавучесть.</p></section>
+
+<section id="dive"><div class="number">05 &nbsp; Под водой</div><h2>Первое погружение «Наутилуса»</h2>
+<ol><li>Сохраните свою сборку. Откройте <b>Part Forge → Коллекция → Транспорт</b>. На карточке <b>Наутилус · V12</b> нажмите <b>Открыть</b>.</li>
+<li>В мастерской нажмите <b>Запуск</b>. Лодка появится в бассейне. Подождите 2 секунды, не нажимая клавиш. Глубина у центра лодки составит около 0,9 м.</li>
+<li>Удерживайте <kbd>X</kbd> 6 секунд, пока цистерна набирает воду. Отпустите на 2 секунды. Балласт останется в цистерне, а лодка продолжит опускаться примерно до 4,6 м. <b>Отпускание клавиши останавливает насос.</b> Глубина ещё меняется по инерции и под действием веса.</li>
+<li>Ненадолго нажмите <kbd>W</kbd>. Следите за дном и стенками. Для всплытия держите <kbd>U</kbd>, пока балласт не уйдёт. Чтобы замедлить погружение, опустошайте цистерну короткими нажатиями заранее.</li></ol><figure><a href="KPL/dive.png"><img src="KPL/dive.png" alt="В левом верхнем углу расположены индикаторы глубины и балласта. На снимке «Наутилус» уже под водой."></a><figcaption>В левом верхнем углу расположены индикаторы глубины и балласта. На снимке «Наутилус» уже под водой.</figcaption></figure>
+<div class="grid"><div><h3>Движение</h3><p><kbd>W</kbd> / <kbd>S</kbd> — вперёд и назад.</p><p><kbd>A</kbd> / <kbd>D</kbd> — поворот.</p><p><kbd>I</kbd> / <kbd>K</kbd> — рули глубины на ходу.</p></div><div><h3>Обзор и возврат</h3><p><kbd>C</kbd> — переключить камеру.</p><p><kbd>Tab</kbd> — вернуться в мастерскую.</p><p>Проверяйте глубину перед разгоном.</p></div></div></section>
+<section id="ballast"><div class="number">06 &nbsp; Свой опыт</div><h2>Измените ёмкость цистерны</h2>
+<p>Правьте установленную деталь, чтобы в лодке не появилась вторая цистерна. Сначала сохраните исходный «Наутилус» в отдельный слот.</p>
+<ol><li>Нажмите <kbd>Esc</kbd> в мастерской, чтобы снять выделение. Справа в списке <b>Установлено</b> прокрутите до <b>Балласт 1750 л</b> и нажмите на строку. В её правой панели нажмите <b>Изменить в Part Forge</b>. Внизу должна появиться кнопка <b>Применить к детали</b>.</li>
+<li>В штатном коде найдите <code>module ballast tune 1750</code> и замените <code>1750</code> на <code>700</code>. Либо вставьте приведённый ниже полный рецепт и измените <code>litres 1750</code> на <code>litres 700</code>. Используйте только одно из этих полей.</li></ol>
+<pre id="kBallast">part "Балласт 1750 л" {
+  module ballast
+  litres 1750
+  material aluminum
+  geometry {
+    block(width: 920, height: 650, length: 2950,
+          wall: 5, hollow: true)
+  }
+}</pre><div class="links"><button type="button" data-code="kBallast">Копировать код</button><a href="KPL/Ballast.kpart" download>Скачать .kpart</a><span role="status"></span></div>
+<p><code>module ballast</code> назначает цистерну. <code>litres</code> задаёт вместимость в литрах независимо от габаритов блока. Имя в кавычках — только подпись. Поменяйте её на «Балласт 700 л» и проверьте справа <b>Ёмкость 700 л</b>.</p>
+<p>Нажмите <b>Применить к детали</b>, сохраните сборку в другой слот и снова запустите её. Повторите погружение без газа и поворотов.</p>
+<table><thead><tr><th>Вместимость</th><th>После 6 с с зажатой X</th><th>Ещё через 2 с без X</th></tr></thead><tbody><tr><td>1750 л</td><td>2,39 м</td><td>4,57 м</td></tr><tr><td>700 л</td><td>0,94 м</td><td>1,04 м</td></tr></tbody></table>
+<p class="note">Лодка весит около 8489 кг. Полностью погружённый корпус вытесняет 9434 л воды. Чтобы опуститься глубже, здесь нужно примерно 945 л балласта. Уменьшенная цистерна не набирает столько воды. В игре балласт увеличивает эффективный вес без пересчёта инерции.</p></section>
+<section id="save"><div class="number">07 &nbsp; Библиотека и чертежи</div><h2>Как сохранить результат и открыть его снова</h2>
+<h3>Одна деталь · .kpart</h3>
+<p>Задайте имя в строке <code>part "Мой профиль" {</code>. Нажмите <b>Сохранить .kpart</b>. При совпадении имён игра предложит заменить файл. Для отдельной копии сначала измените имя. В библиотеке 120 мест. Чтобы имя помещалось в списке, используйте до 32 символов. Вернуться к заготовке можно через <b>Мои детали → В редактор</b>.</p>
+<p><b>К размещению</b> переносит новую деталь в мастерскую. Наведите модель на нужное место и щёлкните левой кнопкой. Для уже установленной детали выберите её мышью и используйте <b>Изменить в Part Forge → Код KPL → Применить к детали</b>.</p>
+<figure><a href="KPL/placed.png"><img src="KPL/placed.png" alt="Выбранный профиль в мастерской. Кнопка редактирования находится справа под образцами краски."></a><figcaption>Выбранный профиль в мастерской. Кнопка редактирования находится справа под образцами краски.</figcaption></figure>
+<h3>Вся машина · .kin</h3>
+<p>В мастерской нажмите <b>Проекты → Мои сохранения</b>, выберите один из пяти слотов <b>Свободно</b> и нажмите <b>Сохранить</b>. Для загрузки выберите занятый слот и нажмите <b>Открыть</b>. Версии деталей встроены в чертёж. Правки сохранённого файла .kpart сами по себе машину не меняют.</p>
+<p>Сохраняйте авторские комментарии через вкладку <b>Код KPL</b>. Если затем изменить параметры кнопками на других вкладках, игра может заново собрать текст без комментариев.</p></section>
+<section id="fields"><div class="number">08 &nbsp; Справочник</div><h2>Синтаксис и размеры</h2>
+<p>Один рецепт описывает одну деталь. Обязательны имя в двойных кавычках и раздел <code>geometry { … }</code>. Порядок свойств свободный. Внутри геометрии сначала идёт основа, затем операции в порядке выполнения. Текст от <code>#</code> или <code>//</code> до конца строки — комментарий. Имена команд чувствительны к регистру. Предел файла 16 384 байта, имени — 96 байт.</p>
+<table><thead><tr><th>Поле</th><th>Значения и действие</th></tr></thead><tbody>
+<tr><td><code>material</code></td><td><code>steel</code> — сталь 7850, <code>aluminum</code> — алюминий 2700, <code>polymer</code> — полимер 1100, <code>glass</code> — стекло 2500 кг/м³. По умолчанию сталь.</td></tr>
+<tr><td><code>geometry</code></td><td><code>block</code> — блок, <code>cylinder</code> — цилиндр, <code>extrude</code> — уголок, <code>revolve</code> — фланец, <code>sweep</code> — колено, <code>boolean</code> — форма с вырезом, <code>array</code> — рёбра, <code>loft</code> — переход, <code>piston</code> — поршень, <code>engine</code> — двигатель.</td></tr>
+<tr><td><code>width, height, length</code></td><td>Ширина по X, высота по Y и длина по Z. Целые числа 20–3000 мм. Для <code>hull</code> длина до 8000 мм. У цилиндра <code>width</code> или <code>diameter</code> задаёт диаметр. Можно указать вместо него <code>radius</code> 10–1500 мм.</td></tr>
+<tr><td><code>wall, hollow</code></td><td>Стенка от 1 мм, предел зависит от сечения. <code>hollow: true</code> создаёт полость у cylinder, block, revolve, sweep и loft. Для сплошной формы задайте <code>false</code>.</td></tr>
+<tr><td><code>count</code></td><td>От 2 до 12 повторов для массива.</td></tr>
+<tr><td><code>union, subtract</code></td><td>Добавляют или вычитают <code>block</code> либо <code>cylinder</code>. До 8 операций на деталь, кроме двигателя и поршня. Размеры операции 2–3000 мм. <code>subtract hole</code> вырезает цилиндрический канал, длина по умолчанию 3000 мм.</td></tr>
+<tr><td><code>axis, x, y, z</code></td><td>В операции ось X, Y или Z задаёт направление длины. По умолчанию Z. Смещение центра по каждой координате от −3000 до 3000 мм. Вместо трёх полей можно написать <code>offset 0 0 40</code>.</td></tr>
+<tr><td><code>pin, groove, cavity</code></td><td>Для поршня — диаметр отверстия пальца, глубина проточки и глубина полости в миллиметрах. Проточка мельче стенки, полость короче детали, диаметр пальца не больше 60 % длины.</td></tr></tbody></table>
+<h3>Как устроена физика детали</h3>
+<p>Внутри <code>part</code> рядом с <code>geometry</code> можно добавить <code>physics { type: deformable, mass: auto, strength: 120, thermal: true, resolution: 5mm }</code>. Массу считает игра. Прочность <code>strength</code> допускает 10–500 % или <code>auto</code>. Нагрев переключается через <code>thermal</code>.</p>
+<p><code>resolution</code> задаёт желаемый шаг сетки вырезов и поршня от 1 до 500 мм либо <code>auto</code>. Игра ограничивает число ячеек. Мелкие отверстия могут исчезнуть. Проверьте форму в режиме «Каркас».</p>
+<p><code>connector "опора" { type: fixed, axis: X, x: 20 }</code> задаёт крепление. Доступны <code>fixed</code>, <code>linear</code> и <code>revolute</code>, до 12 разных имён, координаты от −8000 до 8000 мм. Одно описание крепления не собирает подвижный механизм.</p></section>
+
+<section id="modules"><div class="number">09 &nbsp; Справочник</div><h2>Параметры двигателя и модули</h2>
+<p>Для мотора пишите свойства внутри <code>engine(…)</code>. Можно также вынести их в отдельный раздел <code>motor { … }</code> рядом с <code>geometry</code>. Каждое поле задавайте один раз.</p>
+<table><thead><tr><th>В двигателе</th><th>Диапазон</th></tr></thead><tbody>
+<tr><td><code>cylinders, layout</code></td><td>От 1 до 16 цилиндров. Компоновка <code>inline</code> — рядная, <code>V</code> — V-образная, <code>boxer</code> — оппозитная.</td></tr>
+<tr><td><code>bore, stroke</code></td><td>Диаметр 35–160 мм, ход 30–200 мм.</td></tr>
+<tr><td><code>compression</code></td><td>Степень сжатия 6.0–20.0 с шагом 0.1. В старых рецептах <code>compression10 104</code> означает 10.4.</td></tr>
+<tr><td><code>rpm</code></td><td>Частота вращения 2000–12 000 об/мин. Внутри числа пробел не ставьте.</td></tr>
+<tr><td><code>boost</code></td><td>Избыточное давление 0–2.50 бар с шагом 0.01. Старое <code>boost100 180</code> соответствует 1.80 бар.</td></tr></tbody></table>
+<h3>Один модуль на деталь</h3>
+<p>Пишите <code>module</code> внутри <code>part</code> за пределами <code>geometry</code>. Цифры в скобках — коды, которые встречаются в старых рецептах. Когда настройка влияет на работу модуля, <code>tune 100</code> означает обычный режим. Допустимы 30–300, у цистерны свой диапазон в литрах.</p>
+<table><thead><tr><th>После module</th><th>Назначение</th></tr></thead><tbody>
+<tr><td><code>passive</code> (0)</td><td>Обычная деталь. В воде испытывает сопротивление и выталкивающую силу.</td></tr>
+<tr><td><code>engine</code> (1)</td><td>Двигатель. Игра выбирает его автоматически для формы engine.</td></tr>
+<tr><td><code>gear</code> (2)</td><td>Редуктор. Настройка меняет передаточное отношение.</td></tr>
+<tr><td><code>spring</code> (3)</td><td>Подвеска. Настройка влияет на жёсткость.</td></tr>
+<tr><td><code>wing</code> (4)</td><td>Крыло. Настройка меняет подъёмную силу.</td></tr>
+<tr><td><code>hull</code> (5)</td><td>Корпус. Плавучесть определяется погружённым объёмом. Для герметичного корпуса используйте цилиндр, блок, фланец или переход без вырезов и добавлений. После операций учитывается объём материала.</td></tr>
+<tr><td><code>ballast</code> (6)</td><td>Цистерна. <code>litres</code> или <code>tune</code> от 1 до 100 000 л. Насос потребляет мощность.</td></tr>
+<tr><td><code>propeller</code> (7)</td><td>Винт. Создаёт тягу в воде при наличии мощности. Настройка влияет на эффективность.</td></tr>
+<tr><td><code>plane</code> (8)</td><td>Руль глубины. Работает в воде при движении либо тяге винта. Настройка влияет на действие руля.</td></tr></tbody></table></section>
+<section id="fix"><div class="number">10 &nbsp; Помощь</div><h2>Как найти и исправить ошибку</h2>
+<p>Нажмите <b>Строка N ↑</b> под текстом. Курсор перейдёт к проблемному месту. Игра оставляет справа последнюю верную модель и блокирует установку и сохранение до исправления. <b>Вернуть рабочий код</b> заменит ошибочный текст последней верной версией.</p>
+<figure><a href="KPL/error.png"><img src="KPL/error.png" alt="Проверьте подсвеченную строку и предыдущую. Иногда причина — пропущенная скобка выше."></a><figcaption>Проверьте подсвеченную строку и предыдущую. Иногда причина — пропущенная скобка выше.</figcaption></figure>
+<dl><dt>Неизвестный материал</dt><dd>Вместо <code>material алюминий</code> введите <code>material aluminum</code>. Русское имя детали поместите в прямые двойные кавычки.</dd>
+<dt>Не принимается число</dt><dd>Замените <code>boost: 1,80</code> на <code>boost: 1.80</code>. В размерах используйте целые миллиметры, например <code>width: 120</code>.</dd>
+<dt>Пустая или разделённая форма</dt><dd>Уменьшите вырез или сдвиньте добавленный блок так, чтобы он пересекался с основой. Если стенка толще допустимой, уменьшите <code>wall</code>. Для исчезающих деталей попробуйте более мелкий шаг сетки.</dd>
+<dt>После вставки остался лишний текст</dt><dd>Полный рецепт вставляйте через «Вставить вместо». Для одной операции откройте «+ Фрагмент кода». В одном документе может быть только один <code>part</code>.</dd>
+<dt>У лодки нет тяги</dt><dd>Проверьте запас топлива, погружение винта и наличие двигателя. Если после замены деталей лодка не погружается, сравните её с исходным «Наутилусом» в коллекции.</dd></dl></section>
+<section id="exchange"><div class="number">11 &nbsp; Обмен</div><h2>Как передать чертёж</h2>
+<p>Для одной детали нажмите <b>Копировать KPL</b> и передайте текст. Получатель откроет Part Forge, нажмёт <b>Вставить вместо</b> и сохранит деталь под своим именем. Полученный файл .kpart можно открыть в обычном текстовом редакторе и так же перенести его содержимое в игру.</p>
+<p>Для всей машины понадобится файл <code>buildN.kin</code>. Цифра N соответствует слоту от 1 до 5. При закрытой игре скопируйте полученный файл под номером свободного слота. Существующие файлы оставьте на месте. Запустите игру, выберите <b>Проекты → Мои сохранения</b>, нужный номер и <b>Открыть</b>.</p>
+<div class="grid"><div><h3>macOS</h3><p>В Finder нажмите <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> и вставьте путь</p><code>~/Library/Application Support/Kinetika/</code></div><div><h3>Windows</h3><p>В адресную строку Проводника вставьте путь</p><code>%LOCALAPPDATA%\Kinetika\</code></div></div>
+<p>Личные детали лежат в подпапке <code>Parts</code>. Игра 2.34 читает рецепты 2.33. Для новых рецептов и чертежей со встроенными комментариями используйте 2.34 у обоих игроков.</p>
+<h3>Клавиши редактора</h3><p>Удерживайте <kbd>Ctrl</kbd> в Windows или <kbd>⌘</kbd> на Mac. Добавьте <kbd>A</kbd> для выделения всего текста, <kbd>C</kbd> для копирования, <kbd>V</kbd> для вставки, <kbd>Z</kbd> для отмены, <kbd>S</kbd> для сохранения детали.</p>
+<figure><a href="KPL/snippets.png"><img src="KPL/snippets.png" alt="Вставка фрагмента сохраняет остальной текст. «С нуля» заменяет рецепт полностью."></a><figcaption>Вставка фрагмента сохраняет остальной текст. «С нуля» заменяет рецепт полностью.</figcaption></figure>
+</section><footer><a href="#start">К началу</a> · KINETIKA 2.34 · Для автономной работы оставьте папку KPL рядом с файлом KPL.html. Снимки открываются крупнее по нажатию. Для печати используйте меню браузера.</footer></main>
+<script>
+for(const button of document.querySelectorAll('button[data-code]')){
+ button.onclick=async()=>{
+  const text=document.getElementById(button.dataset.code);
+  const state=button.parentElement.querySelector('[role=status]');
+  try{await navigator.clipboard.writeText(text.textContent);state.textContent='Код скопирован';}
+  catch{
+   const r=document.createRange();r.selectNodeContents(text);
+   const s=getSelection();s.removeAllRanges();s.addRange(r);
+   let ok=false;try{ok=document.execCommand('copy')}catch{}
+   state.textContent=ok?'Код скопирован':'Текст выделен. Нажмите Ctrl+C или ⌘C';
+  }
+ };
+}
+</script></body></html>

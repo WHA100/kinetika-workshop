@@ -1,0 +1,419 @@
+--- a/src/core/base.hpp
++++ b/src/core/base.hpp
+@@ -1,4 +1,25 @@
+ #pragma once
++#ifdef _WIN32
++// Keep Win32 GDI/user names separate from raylib's public API.
++#define Rectangle Win32Rectangle
++#define CloseWindow Win32CloseWindow
++#define ShowCursor Win32ShowCursor
++#define DrawText Win32DrawText
++#define LoadImage Win32LoadImage
++#define PlaySound Win32PlaySound
++#define GetTime Win32GetTime
++#include <windows.h>
++#undef Rectangle
++#undef CloseWindow
++#undef ShowCursor
++#undef DrawText
++#undef LoadImage
++#undef PlaySound
++#undef GetTime
++#undef DrawTextEx
++#undef near
++#undef far
++#endif
+ #include "raylib.h"
+ #include "raymath.h"
+ #include "rlgl.h"
+--- a/src/core/instrumentation.hpp
++++ b/src/core/instrumentation.hpp
+@@ -1,14 +1,25 @@
+ #pragma once
+ #include "base.hpp"
+ #include <chrono>
++#ifdef _WIN32
++#include <windows.h>
++#include <psapi.h>
++#else
+ #include <mach/mach.h>
++#endif
+ namespace KinetikaCore {
+ using Clock=chrono::steady_clock;
+ double elapsed(Clock::time_point t){return chrono::duration<double,milli>(Clock::now()-t).count();}
+ double rss(){
++#ifdef _WIN32
++ PROCESS_MEMORY_COUNTERS info{};
++ if(!GetProcessMemoryInfo(GetCurrentProcess(),&info,sizeof(info)))return -1;
++ return info.WorkingSetSize/1048576.;
++#else
+  mach_task_basic_info_data_t info{};
+  mach_msg_type_number_t n=MACH_TASK_BASIC_INFO_COUNT;
+  if(task_info(mach_task_self(),MACH_TASK_BASIC_INFO,(task_info_t)&info,&n)!=KERN_SUCCESS)return -1;
+  return info.resident_size/1048576.;
++#endif
+ }
+ }
+--- a/src/game/wind_panel.inl
++++ b/src/game/wind_panel.inl
+@@ -133,7 +133,11 @@
+  }
+  static int profileSlot=1;
+  static Str profileStatus;
++ #ifdef _WIN32
++ auto profilePath=std::filesystem::path(getenv("LOCALAPPDATA")?getenv("LOCALAPPDATA"):".")/"Kinetika"/"Profiles"/("climate-"+num(profileSlot)+".txt");
++#else
+  auto profilePath=std::filesystem::path(getenv("HOME"))/"Library"/"Application Support"/"Kinetika"/"Profiles"/("climate-"+num(profileSlot)+".txt");
++#endif
+  if(u.button(x+22,y+411,91,32,"Профиль "+num(profileSlot)))profileSlot=profileSlot%3+1;
+  if(u.button(x+121,y+411,113,32,"Сохранить"))profileStatus=Profiles::save(profilePath,c)?"Профиль сохранён":"Ошибка записи";
+  if(u.button(x+242,y+411,112,32,"Открыть"))profileStatus=Profiles::load(profilePath,c)?"Профиль открыт":"Профиль не найден или повреждён";
+--- a/src/lab/panel.hpp
++++ b/src/lab/panel.hpp
+@@ -1,15 +1,25 @@
+ #pragma once
++#ifdef _WIN32
++#include <windows.h>
++#include <process.h>
++#include <cstdint>
++#else
+ #include <spawn.h>
+ #include <sys/wait.h>
+ #include <unistd.h>
++extern char** environ;
++#endif
+ #include <ctime>
+-extern char** environ;
+ namespace Lab {
+ // A worker has its own physics world, graphics context and output directory.
+ // The live workshop, draft and any running replay are never overwritten.
+ struct PanelUI{
+  fs::path binary,root,last;
++#ifdef _WIN32
++ HANDLE worker=nullptr;
++#else
+  pid_t worker=0;
++#endif
+  int speed=3,pattern=0,mode=0;
+  float dummyHeight=2,bridgeLoad=1000,rigHeight=10,rigMass=10,aeroSpeed=40,aeroArea=2,aeroPressure=101325,aeroTemp=20;
+  bool open=false,failed=false;
+@@ -17,9 +27,15 @@
+  void poll(){
+   if(!worker)return;
+   Str s;if(getline(ifstream(last/"progress.txt"),s))statusText=s;
++#ifdef _WIN32
++  if(WaitForSingleObject(worker,0)==WAIT_TIMEOUT)return;
++  DWORD rc=1;GetExitCodeProcess(worker,&rc);CloseHandle(worker);worker=nullptr;
++  failed=rc!=0;
++#else
+   int rc=0;auto state=waitpid(worker,&rc,WNOHANG);
+   if(!state)return;
+   worker=0;failed=state<0||!WIFEXITED(rc)||WEXITSTATUS(rc)!=0;
++#endif
+   statusText=failed?"Есть отклонения. Откройте отчёт.":"Готово. Результаты сохранены.";
+  }
+  void begin(Plan p){
+@@ -46,10 +62,18 @@
+    }
+    if(mode==4)a.insert(a.end(),{std::to_string(aeroSpeed),std::to_string(aeroArea),std::to_string(aeroPressure),std::to_string(aeroTemp)});
+    if(mode==3)a.insert(a.end(),{std::to_string(rigHeight),std::to_string(rigMass)});
++#ifdef _WIN32
++   Str cmd;
++   for(auto& part:a){if(!cmd.empty())cmd+=" ";cmd+="\""+part+"\"";}
++   STARTUPINFOA si{};si.cb=sizeof(si);PROCESS_INFORMATION pi{};
++   if(!CreateProcessA(nullptr,cmd.data(),nullptr,nullptr,FALSE,0,nullptr,nullptr,&si,&pi))throw runtime_error("Не удалось запустить процесс");
++   CloseHandle(pi.hThread);worker=pi.hProcess;statusText="Подготовка";
++#else
+    vector<char*> arg;for(auto& part:a)arg.push_back(part.data());arg.push_back(nullptr);
+    pid_t child=0;
+    if(posix_spawn(&child,binary.c_str(),nullptr,nullptr,arg.data(),environ))throw runtime_error("Не удалось запустить процесс");
+    worker=child;statusText="Подготовка";
++#endif
+   }catch(const exception& e){statusText=e.what();failed=true;}
+  }
+  void draw(UI& u,Plan& plan){
+--- a/src/lab/runner.hpp
++++ b/src/lab/runner.hpp
+@@ -8,11 +8,11 @@
+ #include "comparison_rig.hpp"
+ #include "structural_rigs.hpp"
+ #include "systems_telemetry.hpp"
+-void* startMovie(const char*,int,int);
++void* startMovie(const std::filesystem::path::value_type*,int,int);
+ void pushMovie(void*,const unsigned char*,int,int);
+ void endMovie(void*,bool);
+ void finishGPU();
+-void revealRun(const char*);
++void revealRun(const std::filesystem::path::value_type*);
+ namespace Lab {
+ struct Movie{
+  fs::path file;
+--- a/src/lab/telemetry.hpp
++++ b/src/lab/telemetry.hpp
+@@ -6,7 +6,11 @@
+ struct Stream {
+  gzFile handle=nullptr;
+  explicit Stream(fs::path p,const char* columns){
++#ifdef _WIN32
++  handle=gzopen_w(p.c_str(),"wb1");
++#else
+   handle=gzopen(p.c_str(),"wb1");
++#endif
+   if(!handle)throw runtime_error("Cannot open "+p.string());
+   gzbuffer(handle,256*1024);gzputs(handle,columns);
+  }
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -10,6 +10,11 @@
+   if(fs::exists(home/"../Resources/assets"))fs::current_path(home/"../Resources");
+   else if(fs::exists(home/"assets"))fs::current_path(home);
+   if(argc>1&&(Str(argv[1])=="--lab"||Str(argv[1])=="--bench"||Str(argv[1])=="--reference"||Str(argv[1])=="--rig"||Str(argv[1])=="--aero"||Str(argv[1])=="--compare"||Str(argv[1])=="--dummy"||Str(argv[1])=="--bridge"))return Lab::run(argc,argv,exportDir);
++#ifdef _WIN32
++  const char* appdata=getenv("LOCALAPPDATA");
++  auto saves=preview?exportDir/"preview-only":fs::path(appdata?appdata:".")/"Kinetika";
++#else
+   auto saves=preview?exportDir/"preview-only":fs::path(getenv("HOME"))/"Library"/"Application Support"/"Kinetika";
++#endif
+   if(!preview)fs::create_directories(saves);
+   SetConfigFlags(FLAG_MSAA_4X_HINT|FLAG_WINDOW_RESIZABLE|(preview?FLAG_WINDOW_HIDDEN:FLAG_VSYNC_HINT));
+@@ -27,6 +32,9 @@
+   SetTargetFPS(preview?240:60);
+   UI ui;Renderer renderer;Editor editor;Play play;EngineSound sound;
+   Lab::PanelUI lab;lab.root=saves/"Lab";lab.binary=home/"Kinetika";
++#ifdef _WIN32
++  lab.binary=home/"Kinetika.exe";
++#endif
+   if(!preview)play.settings.wind=4;
+   ui.init();renderer.init();renderer.makeVehicleIcons();play.geometry=renderer.models;editor.init(saves.string());if(!preview){sound.init();installPad();}
+   auto launch=[&](bool crash=false){
+@@ -390,7 +398,7 @@
+    }
+    if(preview){
+     rlDrawRenderBatchActive();Image image=LoadImageFromScreen();
+-    ExportImage(image,(exportDir/("test"+num(frame)+".png")).c_str());UnloadImage(image);
++    ExportImage(image,(exportDir/("test"+num(frame)+".png")).string().c_str());UnloadImage(image);
+    }
+    if(run)launch(editor.quickTest);
+    if(!preview)enablePad(!play.sim&&!editor.menu&&!lab.open);
+--- a/src/tests/thermal_tests.cpp
++++ b/src/tests/thermal_tests.cpp
+@@ -1,7 +1,8 @@
+ #include "physics.hpp"
+ #include <iostream>
+ #include <cstdlib>
+-#include <unistd.h>
++#include <chrono>
++#include <filesystem>
+ static void check(bool b,const char* s){if(!b){std::cerr<<s<<"\n";std::exit(1);}}
+ static void localPartHeat(){
+  Plan p;p.preset(4);
+@@ -121,8 +122,10 @@
+  int motorId=p.add(Electric,{0,1,0}),rad=p.add(Plate,{1,1,0}),tank=p.add(Cistern,{2,1,0});
+  p.thermal.enabled=true;p.thermal.radiatorId=rad;p.fluids.enabled=true;
+  p.fluids.hoses={{motorId,rad,1,true},{rad,tank,1,true}};
+- char path[]="/private/tmp/kin-thermal-XXXXXX";int fd=mkstemp(path);check(fd>=0,"temp");close(fd);
+- check(p.save(path),"save");Plan r;check(r.load(path),"load");unlink(path);
++ auto stamp=std::chrono::steady_clock::now().time_since_epoch().count();
++ auto path=std::filesystem::temp_directory_path()/("kin-thermal-"+std::to_string(stamp)+".kin");
++ check(p.save(path.string()),"save");
++ Plan r;check(r.load(path.string()),"load");std::filesystem::remove(path);
+  check(r.thermal.enabled&&r.thermal.radiatorId==rad,"roundtrip");
+  FluidNetwork f;f.build(r);auto healthy=[](int){return 1.f;};f.begin(1,healthy);
+  ThermalNetwork net;map<int,float> motors{{motorId,100}};
+--- a/src/tests/transport_tests.cpp
++++ b/src/tests/transport_tests.cpp
+@@ -1,7 +1,8 @@
+ #include "physics.hpp"
+ #include <iostream>
+ #include <cstdlib>
+-#include <unistd.h>
++#include <chrono>
++#include <filesystem>
+ static void check(bool b,const char* s){if(!b){std::cerr<<s<<"\n";std::exit(1);}}
+ int main(){
+  float soft=suspensionLoad(10000,.04f,0,100,18,.5f,1);
+@@ -11,10 +12,10 @@
+  for(int kind=1;kind<=5;kind++){
+   Plan p;p.transportPreset(kind);p.constants={3.71f,1.5f,.8f};
+   check(!p.parts.empty()&&p.mass()>0,"preset");
+-  char path[]="/private/tmp/kin-transport-XXXXXX";
+-  int fd=mkstemp(path);check(fd>=0,"temp");close(fd);
+-  check(p.save(path),"save");
+-  Plan q;check(q.load(path),"load");unlink(path);
++  auto stamp=std::chrono::steady_clock::now().time_since_epoch().count();
++  auto path=std::filesystem::temp_directory_path()/("kin-transport-"+std::to_string(stamp)+".kin");
++  check(p.save(path.string()),"save");
++  Plan q;check(q.load(path.string()),"load");std::filesystem::remove(path);
+   check(std::abs(q.constants.gravity-3.71f)<.001f && std::abs(q.constants.stiffness-1.5f)<.001f && std::abs(q.constants.damping-.8f)<.001f,"constants roundtrip");
+   check(q.watercraft.mode==p.watercraft.mode && q.maglev==p.maglev && q.walker==p.walker &&
+         std::abs(q.airshipVolume-p.airshipVolume)<.01f,"transport roundtrip");
+--- /dev/null
++++ b/src/windows_platform.cpp
+@@ -0,0 +1,152 @@
++#include "game/trackpad.hpp"
++#ifndef NOMINMAX
++#define NOMINMAX
++#endif
++#include <windows.h>
++#include <shellapi.h>
++#include <GL/gl.h>
++#include <algorithm>
++#include <filesystem>
++#include <memory>
++#include <stdexcept>
++#include <string>
++#include <system_error>
++
++void installPad(){}
++void enablePad(bool){}
++PadInput readPad(){return {};}
++void uninstallPad(){}
++void finishGPU(){glFinish();}
++void revealRun(const wchar_t* path){ShellExecuteW(nullptr,L"open",path,nullptr,nullptr,SW_SHOWNORMAL);}
++
++namespace {
++namespace fs = std::filesystem;
++
++struct CloseWinHandle {
++    void operator()(HANDLE handle) const noexcept { CloseHandle(handle); }
++};
++using WinHandle = std::unique_ptr<void, CloseWinHandle>;
++
++[[noreturn]] void movieSystemError(const char* message) {
++    throw std::system_error(static_cast<int>(GetLastError()), std::system_category(), message);
++}
++
++std::wstring findFfmpeg() {
++    const auto pathLength = GetEnvironmentVariableW(L"PATH", nullptr, 0);
++    std::wstring path(pathLength, L'\0');
++    if (pathLength) {
++        const auto copied = GetEnvironmentVariableW(L"PATH", path.data(), pathLength);
++        if (copied && copied < pathLength) {
++            const auto required = SearchPathW(path.c_str(), L"ffmpeg.exe", nullptr, 0, nullptr, nullptr);
++            std::wstring executable(required, L'\0');
++            if (required) {
++                const auto written = SearchPathW(path.c_str(), L"ffmpeg.exe", nullptr, required, executable.data(), nullptr);
++                if (written && written < required) {
++                    executable.resize(written);
++                    return executable;
++                }
++            }
++        }
++    }
++    throw std::runtime_error("FFmpeg was not found on PATH. Add the bin folder of a Windows FFmpeg build with libx264 to PATH and restart Kinetika.");
++}
++
++struct MovieEncoder {
++    int width{}, height{};
++    fs::path output, partial, log;
++    WinHandle input, process;
++    bool ownsPartial = false;
++
++    ~MovieEncoder() {
++        if (process && WaitForSingleObject(process.get(), 0) == WAIT_TIMEOUT) {
++            TerminateProcess(process.get(), 1);
++            WaitForSingleObject(process.get(), 5000);
++        }
++        if (ownsPartial) DeleteFileW(partial.c_str());
++    }
++};
++}
++
++void* startMovie(const wchar_t* file, int width, int height) {
++    if (width <= 0 || height <= 0) throw std::runtime_error("Invalid movie dimensions");
++    const auto executable = findFfmpeg();
++    auto encoder = std::make_unique<MovieEncoder>();
++    encoder->width = width;
++    encoder->height = height;
++    encoder->output = fs::absolute(file);
++    encoder->partial = encoder->output;
++    encoder->partial += L".partial";
++    encoder->log = encoder->output.parent_path() / L"ffmpeg.log";
++
++    const auto partial = CreateFileW(encoder->partial.c_str(), GENERIC_WRITE, 0, nullptr,
++                                    CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
++    if (partial == INVALID_HANDLE_VALUE) movieSystemError("Cannot create a temporary movie file");
++    encoder->ownsPartial = true;
++    CloseHandle(partial);
++
++    SECURITY_ATTRIBUTES inheritable{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
++    HANDLE readPipe = nullptr, writePipe = nullptr;
++    if (!CreatePipe(&readPipe, &writePipe, &inheritable, 0)) movieSystemError("Cannot create FFmpeg input pipe");
++    WinHandle readEnd(readPipe);
++    encoder->input.reset(writePipe);
++    if (!SetHandleInformation(writePipe, HANDLE_FLAG_INHERIT, 0)) movieSystemError("Cannot configure FFmpeg input pipe");
++
++    const auto log = CreateFileW(encoder->log.c_str(), GENERIC_WRITE, FILE_SHARE_READ,
++                                &inheritable, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
++    if (log == INVALID_HANDLE_VALUE) movieSystemError("Cannot create ffmpeg.log in the recording folder");
++    WinHandle logFile(log);
++    STARTUPINFOW startup{};
++    startup.cb = sizeof(startup);
++    startup.dwFlags = STARTF_USESTDHANDLES;
++    startup.hStdInput = readPipe;
++    startup.hStdOutput = log;
++    startup.hStdError = log;
++
++    // Both paths are files, so they cannot end in a directory separator or contain double quotes.
++    const auto size = std::to_wstring(width) + L"x" + std::to_wstring(height);
++    const auto pixelFormat = (width % 2 || height % 2) ? L"yuv444p" : L"yuv420p";
++    auto command = L"\"" + executable + L"\" -hide_banner -loglevel error -nostdin -y"
++        L" -f rawvideo -pixel_format rgba -video_size " + size + L" -framerate 30 -i pipe:0"
++        L" -an -c:v libx264 -preset fast -b:v 8M -g 30 -pix_fmt " + pixelFormat +
++        L" -movflags +faststart -f mp4 \"" + encoder->partial.native() + L"\"";
++    PROCESS_INFORMATION process{};
++    if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, TRUE,
++                        CREATE_NO_WINDOW, nullptr, nullptr, &startup, &process)) {
++        movieSystemError("Cannot start FFmpeg");
++    }
++    encoder->process.reset(process.hProcess);
++    CloseHandle(process.hThread);
++    return encoder.release();
++}
++
++void pushMovie(void* handle, const unsigned char* pixels, int width, int height) {
++    auto& encoder = *static_cast<MovieEncoder*>(handle);
++    if (width != encoder.width || height != encoder.height) throw std::runtime_error("Window was resized");
++
++    auto remaining = static_cast<std::size_t>(width) * height * 4;
++    while (remaining) {
++        const auto chunk = static_cast<DWORD>(std::min<std::size_t>(remaining, 1024 * 1024));
++        DWORD written = 0;
++        if (!WriteFile(encoder.input.get(), pixels, chunk, &written, nullptr) || !written) {
++            throw std::runtime_error("FFmpeg stopped accepting video frames. See ffmpeg.log in the recording folder.");
++        }
++        remaining -= written;
++        pixels += written;
++    }
++}
++
++void endMovie(void* handle, bool save) {
++    std::unique_ptr<MovieEncoder> encoder(static_cast<MovieEncoder*>(handle));
++    if (!save) return;
++
++    encoder->input.reset();
++    const auto wait = WaitForSingleObject(encoder->process.get(), 30000);
++    if (wait == WAIT_FAILED) movieSystemError("Cannot wait for FFmpeg");
++    if (wait == WAIT_TIMEOUT) throw std::runtime_error("FFmpeg timed out while finishing the movie. See ffmpeg.log in the recording folder.");
++    DWORD code = 0;
++    if (!GetExitCodeProcess(encoder->process.get(), &code)) movieSystemError("Cannot read the FFmpeg exit code");
++    if (code) throw std::runtime_error("FFmpeg exited with code " + std::to_string(code) + ". See ffmpeg.log in the recording folder.");
++    if (!MoveFileW(encoder->partial.c_str(), encoder->output.c_str())) movieSystemError("Cannot rename the completed movie");
++    encoder->ownsPartial = false;
++    DeleteFileW(encoder->log.c_str());
++}
+--- a/src/workshop/assembly.hpp
++++ b/src/workshop/assembly.hpp
+@@ -652,7 +652,11 @@
+      f<<buf;}
+     for(auto& w:logic.wires)f<<"W "<<w.from<<" "<<w.fromPort<<" "<<w.to<<" "<<w.toPort<<"\n";
+    }
+-   f.close();return f.good()&&rename((path+".tmp").c_str(),path.c_str())==0;
++   f.close();
++   if(!f)return false;
++   std::error_code ec;
++   std::filesystem::rename(path+".tmp",path,ec);
++   return !ec;
+  }
+   bool load(const Str& path){
+    loadError.clear();

@@ -1,16 +1,26 @@
-# KINETIKA
+# KINETIKA 2.34
 
-KINETIKA is a physics sandbox for designing parts, assembling machines, and measuring how they respond to loads, collisions, and heat. The 2.26 source adds a procedural part generator to the workshop.
+KINETIKA is a physics sandbox for designing parts, assembling machines, and measuring how they respond to loads, collisions, and heat.
 
-## Generate parts
+## Downloads
 
-Open the workshop and choose **Generator** in the parts catalog. Select a beam, sheet, or block, set its dimensions in meters, and choose steel, aluminum, rubber, or glass. The generator shows the part’s mass before placement.
+| Platform | Download |
+| --- | --- |
+| macOS 15.1 or later, Apple Silicon and Intel | [KINETIKA 2.34 Universal ZIP](https://github.com/WHA100/kinetika-workshop/releases/download/v2.34/Kinetika-2.34-macOS-Universal.zip) |
+| Windows x64, OpenGL 3.3 | [KINETIKA 2.34 Windows ZIP](https://github.com/WHA100/kinetika-workshop/releases/download/v2.34/Kinetika-2.34-Windows-x64.zip) |
+| Source code and dependencies | [Source ZIP](https://github.com/WHA100/kinetika-workshop/archive/refs/tags/v2.34.zip) · [Build instructions](BUILD.md) |
 
-A single click can place a row of up to 12 parts. Set a length increment to create progressively longer samples, then place the row with the workshop brush. Undo removes the row as one edit. Generated dimensions and materials are stored with the project.
+Extract the ZIP before launching. On Windows, keep `Kinetika.exe`, `assets`, and `licenses` together. The Mac app is ad hoc signed and has no Apple notarization. [SHA-256 checksums for both builds](https://github.com/WHA100/kinetika-workshop/releases/download/v2.34/SHA256SUMS) are available with the release.
 
-![The KINETIKA 2.26 generator configured for four aluminum beams with increasing lengths](docs/screenshots/generator.png)
+## Part Forge
 
-![Four generated beams on the workshop floor](docs/screenshots/generated-row.png)
+Open **Part Forge** in the workshop. Start with a KPL lesson, insert a code snippet, or adjust the shape and dimensions in the parameters tab. Save a design as a `.kpart` file to reuse it in another assembly.
+
+The [collection](assets/forge/) contains 85 part recipes, including 24 engines, and 14 vehicles and submarines. To test a submarine, select **Наутилус** in **Коллекция → Транспорт**, open it, then press **Запуск**. Hold **X** to fill the ballast tanks or **U** to pump water out. Use **W/S** for thrust and **A/D** to steer.
+
+![Part Forge and the KPL editor](docs/KPL/main.png)
+
+To read the illustrated KPL guide in Russian, extract the source ZIP and open [docs/KPL.html](docs/KPL.html) in a browser. Keep the adjacent [KPL folder](docs/KPL/) with the guide for its screenshots and sample parts.
 
 ## Test materials and assemblies
 
@@ -22,15 +32,6 @@ A single click can place a row of up to 12 parts. Set a length increment to crea
 This two-meter drop used the same geometry for both specimens. The steel beam weighed 610.4 kg and reached 11.85 kJ of kinetic energy. The aluminum beam weighed 210.0 kg and reached 4.06 kJ. Both reached about 6.2 m/s.
 
 ![In-game comparison of steel and aluminum samples in the same drop test](docs/screenshots/material-drop.png)
-
-## Download or build
-
-| Platform | Download |
-| --- | --- |
-| macOS 15.1 or later, Apple Silicon and Intel | [KINETIKA 2.23 Sequoia app bundle](builds/macos-universal/) |
-| Windows x64 | [KINETIKA 2.23 Windows ZIP](https://github.com/WHA100/kinetika-workshop/releases/download/v2.23/Kinetika-2.23-Windows-x64.zip) |
-
-Clone the repository to retrieve the complete macOS app bundle. On Windows, extract the ZIP and run `Kinetika.exe` from the extracted folder alongside `assets`. The current 2.26 source and build instructions are in [BUILD.md](BUILD.md).
 
 ## License
 

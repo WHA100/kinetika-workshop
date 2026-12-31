@@ -1,10 +1,10 @@
-# Build KINETIKA 2.26
+# Build KINETIKA 2.34
 
-The workshop source is at the repository root. The Windows port and its dependency sources are in `windows/`.
+The shared source is in `src/`. The Windows port and its dependencies are in `windows/`. Run commands from the repository root.
 
 ## macOS 15.1 or later
 
-Install the Xcode Command Line Tools, CMake, and Ninja. From the repository root, build the static dependencies and the Universal app.
+Install the Xcode Command Line Tools, Python 3, CMake, and Ninja. The Universal libraries are included in `libs/`. To use them directly, start with the `cmake -S .` command below and omit the `-DKINETIKA_LIBRARY_DIR` option. To rebuild the dependencies, run the full sequence. Graphical tests need an active desktop session.
 
 ```sh
 cmake -S macos/dependencies -B build/deps -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -15,11 +15,12 @@ cmake -S . -B build/game -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DKINETIKA_LIBRARY_DIR="$PWD/build/deps/lib" -DCMAKE_OSX_DEPLOYMENT_TARGET=15.1 \
   -DCMAKE_OSX_ARCHITECTURES='arm64;x86_64'
 cmake --build build/game --parallel 4
-ctest --test-dir build/game --output-on-failure --parallel 4
+mkdir -p build/test-home
+HOME="$PWD/build/test-home" ctest --test-dir build/game --output-on-failure --parallel 4
 open build/game/Kinetika.app
 ```
 
-See [LAB.md](LAB.md) for the physics lab formats and experiments.
+Run `bash checks/forge-fleet.sh "$PWD/build/fleet"` with a fresh output directory to test the built-in collection. [LAB.md](LAB.md) describes the earlier physics lab formats and experiments.
 
 ## Windows x64
 
@@ -33,3 +34,15 @@ ctest --test-dir windows/build --output-on-failure --parallel 4
 ```
 
 The build copies `assets` and `licenses` next to the executable. Launch the game with those files in place. The published Windows release uses OpenGL 3.3 and includes instructions for VirtualBox.
+
+## Cross-compile the Windows package on macOS
+
+Install Bash, patch, and MinGW-w64. Put `x86_64-w64-mingw32-g++` on your path or set `MINGW_CXX` to the compiler path.
+
+```sh
+out=$(mktemp -d)
+bash windows/build.sh "$out/win"
+echo "$out/win"
+```
+
+The script applies [the Windows patch](windows/windows-port.patch) to a copy of `src/` and links against the bundled Windows libraries. Transfer `Kinetika-2.34-Windows-x64` and the adjacent `tests` folder to Windows. From their parent directory, run `tests\check.cmd report-234` in Command Prompt. Use a fresh report directory for each run.

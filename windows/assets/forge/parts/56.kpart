@@ -1,0 +1,7 @@
+part "Полюс V12" {
+  material steel
+  geometry {
+    engine(cylinders: 12, layout: V, bore: 126, stroke: 116,
+           compression: 16.2, rpm: 5600, boost: 2.14)
+  }
+}

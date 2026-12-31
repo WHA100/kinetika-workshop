@@ -1,0 +1,7 @@
+part "Сверчок I1" {
+  material aluminum
+  geometry {
+    engine(cylinders: 1, layout: inline, bore: 85, stroke: 78,
+           compression: 13.4, rpm: 10600, boost: 0.4)
+  }
+}

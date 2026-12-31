@@ -1,0 +1,6 @@
+part "Хребет 2,8 м" {
+  material aluminum
+  geometry {
+    block(width: 820, height: 156, length: 2800, hollow: true, wall: 4)
+  }
+}

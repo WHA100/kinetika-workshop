@@ -1,0 +1,7 @@
+part "Переднее лезвие" {
+  material polymer
+  geometry {
+    block(width: 1940, height: 57, length: 351, hollow: true, wall: 3)
+  }
+  module wing tune 84
+}

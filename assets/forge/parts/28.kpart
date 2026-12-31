@@ -1,0 +1,6 @@
+part "Интеркулер 9" {
+  material aluminum
+  geometry {
+    array(width: 990, height: 100, length: 430, wall: 8, count: 9)
+  }
+}

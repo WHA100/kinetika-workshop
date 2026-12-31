@@ -1,0 +1,7 @@
+part "Балласт 1750 л" {
+  material aluminum
+  geometry {
+    block(width: 920, height: 650, length: 2950, hollow: true, wall: 5)
+  }
+  module ballast tune 1750
+}

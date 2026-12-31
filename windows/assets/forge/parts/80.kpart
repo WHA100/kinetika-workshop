@@ -1,0 +1,6 @@
+part "Глубинный прожектор" {
+  material polymer
+  geometry {
+    loft(width: 280, height: 280, length: 380, hollow: true, wall: 9)
+  }
+}

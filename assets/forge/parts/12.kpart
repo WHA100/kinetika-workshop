@@ -1,0 +1,7 @@
+part "Орган I8" {
+  material aluminum
+  geometry {
+    engine(cylinders: 8, layout: inline, bore: 80, stroke: 74,
+           compression: 12.8, rpm: 10000, boost: 0.55)
+  }
+}

@@ -1,0 +1,7 @@
+part "Горизонт B16" {
+  material aluminum
+  geometry {
+    engine(cylinders: 16, layout: boxer, bore: 105, stroke: 87,
+           compression: 10.4, rpm: 7800, boost: 2.3)
+  }
+}

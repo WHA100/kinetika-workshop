@@ -1,0 +1,6 @@
+part "Лонжерон 3 м" {
+  material aluminum
+  geometry {
+    block(width: 170, height: 205, length: 3000, hollow: true, wall: 6)
+  }
+}

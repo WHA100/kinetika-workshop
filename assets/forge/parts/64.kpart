@@ -1,0 +1,6 @@
+part "Нос Кита" {
+  material polymer
+  geometry {
+    loft(width: 2000, height: 2000, length: 1330, hollow: true, wall: 12)
+  }
+}

@@ -21,7 +21,7 @@ void Editor::logicPanel(UI& u){
  }
  if(u.button(x+166,top,160,32,"Сигнал поломки")){
   int id=owner(),part=0;
-  for(auto& p:plan.parts)if(motor(p.k)){part=p.id;break;}
+  for(auto& p:plan.parts)if(motor(p)){part=p.id;break;}
   if(!part)for(auto& p:plan.parts)if(p.id!=id){part=p.id;break;}
   if(id&&part){change();g=LogicGraph();buildFaultSignal(g,id,part);logicSel=logicFrom=logicPage=0;logicScroll=logicPan=0;
    for(int i=0;i<(int)g.blocks.size();i++){g.blocks[i].x=12+(i%2)*180;g.blocks[i].y=12+(i/2)*115;}}

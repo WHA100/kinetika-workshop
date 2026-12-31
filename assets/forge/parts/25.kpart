@@ -1,0 +1,6 @@
+part "Лёгкая дуга" {
+  material aluminum
+  geometry {
+    sweep(width: 88, height: 88, length: 620, hollow: true, wall: 4)
+  }
+}

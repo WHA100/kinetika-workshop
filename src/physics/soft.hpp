@@ -41,6 +41,7 @@ struct SoftBody {
    default:return 1.f;
   }
  }
+ #include "forge_nodes.inl"
  explicit SoftBody(const Part& p){
   dim=p.size();mass=max(.001f,p.mass()/N);wheel=isWheel(p.k);rubber=wheel&&p.k!=RailWheel;
   stiffness=material(p.k);
@@ -62,6 +63,7 @@ struct SoftBody {
    }
    elasticLimit=rubber?.195f*dim.y():clamp(.035f*sqrtf(stiffness)*dim.length(),.018f,.096f);
   }
+  if(p.forged()){yield*=p.forge.strength*.01f;stiffness*=p.forge.strength*.01f;forgeNetwork(p);return;}
   auto point=[&](int i,V x,float mount){
    auto& n=nodes[i];n.start=n.x=n.rest=x;n.mount=mount;
   };

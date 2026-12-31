@@ -1,0 +1,7 @@
+part "Крыло Стрела" {
+  material polymer
+  geometry {
+    block(width: 2600, height: 59, length: 540, hollow: true, wall: 3)
+  }
+  module wing tune 195
+}

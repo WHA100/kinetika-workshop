@@ -67,18 +67,61 @@ vector<Vertex> rectangularMesh(V size){
  }
  return triangles;
 }
+vector<Vertex> extrudedSectionMesh(int kind,V dim){
+ vector<Vertex> triangles;
+ auto vertex=[&](V point,V normal){
+  triangles.push_back({{point.x(),point.y(),point.z()},{normal.x(),normal.y(),normal.z()},WHITE});
+ };
+ constexpr int segments=SoftBody::NZ-1;
+ V center=sectionCentroid(kind,dim);
+ for(int i=0;i<Procedural::sectionSides(kind);++i){
+  V a=Procedural::sectionPoint(kind,i)*dim,b=Procedural::sectionPoint(kind,i+1)*dim;
+  V normal=(b-a).cross(Z).normalized();
+  for(int j=0;j<segments;++j){
+   V lo=Z*(dim.z()*(float(j)/segments-.5f));
+   V hi=Z*(dim.z()*(float(j+1)/segments-.5f));
+   for(V point:{a+lo,b+lo,b+hi,a+lo,b+hi,a+hi})vertex(point,normal);
+  }
+  V end=Z*(dim.z()*.5f);
+  for(V point:{center+end,a+end,b+end})vertex(point,Z);
+  for(V point:{center-end,b-end,a-end})vertex(point,-Z);
+ }
+ return triangles;
+}
 vector<Vertex> catalogVertices(int kind){
+ if(kind==GeneratedTube){
+  Part sample;sample.k=kind;
+  vector<Vertex> surface;
+  for(const auto& wall:Procedural::tubeWalls(sample)){
+   auto mesh=rectangularMesh(wall.size);
+   for(auto& vertex:mesh)for(int axis=0;axis<3;++axis)vertex.p[axis]+=wall.center[axis];
+   surface.insert(surface.end(),mesh.begin(),mesh.end());
+  }
+  return surface;
+ }
+ if(generatedSection(kind))return extrudedSectionMesh(kind,defs[kind].size);
  return generatedPart(kind)?rectangularMesh(defs[kind].size):readPartVertices(defs[kind].file);
 }
 struct Renderer {
+ #include "forge_render.inl"
  Shader shader{};Material mat{},depth{};RenderTexture shadow{};
  Mesh models[Count],cube,plane,sphere,roundShadow;
  vector<Mesh> gpu[Count],hands[6];
- Mesh rings[3]{};
+ Mesh rings[3]{},waterMesh{};
  RenderTexture horizon{};
  int modeLoc=-1;
  void part(int kind,T t,V scale,int color){
   for(const auto& mesh:gpu[kind])draw(mesh,t,scale,color,0);
+ }
+ void part(const Part& p,T t,int color){
+  if(p.forged()){
+   for(auto& mesh:forgeModel(p).batches)draw(mesh,t,p.scale,color,0);
+   return;
+  }
+  if(!Procedural::compoundProfile(p.k)){part(p.k,t,p.scale,color);return;}
+  Procedural::eachBox(p,[&](const PartBox& box){
+   part(GeneratedBlock,t*pos(box.center),box.size/defs[GeneratedBlock].size,color);
+  });
  }
  RenderTexture icons[Count],vehicles[size(titles)]{};
  float sectionTop=10000;
@@ -136,7 +179,7 @@ struct Renderer {
   }
   return reuse;
  }
- void close(){for(auto& icon:vehicles)if(icon.id)UnloadRenderTexture(icon);for(auto& set:hands)for(auto& mesh:set)UnloadMesh(mesh);buffers.clear();for(auto& [k,set]:cuts)for(auto& mesh:set)if(mesh.vaoId)UnloadMesh(mesh);cuts.clear();}
+ void close(){if(waterMesh.vertexCount)UnloadMesh(waterMesh);pruneForge(true);for(auto& icon:vehicles)if(icon.id)UnloadRenderTexture(icon);for(auto& set:hands)for(auto& mesh:set)UnloadMesh(mesh);buffers.clear();for(auto& [k,set]:cuts)for(auto& mesh:set)if(mesh.vaoId)UnloadMesh(mesh);cuts.clear();}
  void integer(const char* name,int i){SetShaderValue(shader,GetShaderLocation(shader,name),&i,SHADER_UNIFORM_INT);}
  void scalar(const char* name,float i){SetShaderValue(shader,GetShaderLocation(shader,name),&i,SHADER_UNIFORM_FLOAT);}
  void point(const char* name,V v){Vector3 a=rv(v);SetShaderValue(shader,GetShaderLocation(shader,name),&a,SHADER_UNIFORM_VEC3);}
@@ -406,10 +449,10 @@ struct Renderer {
    else{
     auto& grid=casting?sunGrid:viewGrid;
     auto* body=sim?&sim->soft.at(a.id):nullptr;
-    bool deform=body&&(body->deflection>.00045f||sim->stress);
+    bool deform=body&&!Procedural::compoundProfile(a.k)&&(body->deflection>.00045f||sim->stress);
     if(deform)grid.set(*body,a);
     if(sim&&sim->fragments.count(a.id))drawFragments(a,sim->fragments.at(a.id));
-    else part(a.k,t,a.scale,paints[a.paint]);
+    else part(a,t,paints[a.paint]);
     if(deform)grid.clear();
    }
    if(marked){int zero=0;SetShaderValue(shader,GetShaderLocation(shader,"markCount"),&zero,SHADER_UNIFORM_INT);}
@@ -477,18 +520,27 @@ struct Renderer {
    rlEnableColorBlend();BeginBlendMode(BLEND_ADDITIVE);
    for(auto& a:plan.parts)if(!sim->broken.count(a.id)&&sim->thrustFactor(a)>0&&(a.k==Bell||a.k==Rocket||gasJet(a.k)||a.k==Thruster))exhaust(sim->pose(a,true),a,sim->output[a.id],sim->clock);
    rlEnableDepthMask();EndBlendMode();
+   if(sim->space->waterEnabled&&abs(eye.x()-551)<470&&abs(eye.z()+333)<470){
+    if(!waterMesh.vertexCount)waterMesh=GenMeshPlane(1,1,80,80);
+    rlDisableDepthMask();rlDisableBackfaceCulling();
+    scalar("wake",sat(abs(sim->speed)*.18f));
+    draw(waterMesh,pos({570,7.1f,-345}),{39,1,39},0,7);
+    draw(waterMesh,pos({530,1.2f,-310}),{36,1,28},0,7);
+    rlEnableBackfaceCulling();rlEnableDepthMask();
+   }
   }
   if(ghost&&!casting){
    rlEnableColorBlend();
    scalar("alpha",.62);scalar("focus",.62);
    for(int index=0;index<copies;++index){
     Part preview=Procedural::rowPart(*ghost,index,copies,growthCm);
-    part(preview.k,preview.local(),preview.scale,0x84f4bb);
+    part(preview,preview.local(),0x84f4bb);
    }
    scalar("alpha",1);scalar("focus",0);
   }
  }
  void scene(Camera3D camera,Plan& plan,Simulation* sim,int selection,Part* ghost,V center,int copies=1,int growthCm=0){
+  pruneForge();
   skins(sim);scalar("damage",-1);
   auto c=sim?sim->space->climate:Climate{};
   float a=c.hour*PI/12;

@@ -1,5 +1,6 @@
 #pragma once
 #include "assembly.hpp"
+#include "procedural_parts.hpp"
 // Lumped motor temperature. Energy is in joules, temperature in Celsius.
 struct MotorHeat {
  static float capacity(float mass){return max(1000.f,mass*500.f);}
@@ -100,7 +101,8 @@ public:
   struct Candidate { const Part* part;V extent;bool motor;float conductivity; };
   vector<Candidate> candidates;
   for(const Part& part:plan.parts)if(part.k!=Cushion&&!part.detached){
-   bool isMotor=motor(part.k)!=nullptr;
+   if(part.forged()&&!part.forge.thermal)continue;
+   bool isMotor=motor(part).has_value();
    candidates.push_back({&part,part.extent(),isMotor,isMotor?1.f:conductivity(part)});
   }
   std::sort(candidates.begin(),candidates.end(),[](const auto& a,const auto& b){return a.part->id<b.part->id;});
@@ -150,8 +152,7 @@ public:
    bool rubber=part.material==3||(!part.material&&originalDensity(part.k)==1100.f);
    bool aluminium=part.material==2||(!part.material&&originalDensity(part.k)==2700.f);
    float specificHeat=rubber?1600.f:aluminium?900.f:500.f;
-   V size=part.size();
-   float surface=2.f*(size.x()*size.y()+size.y()*size.z()+size.z()*size.x());
+   float surface=Procedural::surfaceArea(part);
    Node node{max(250.f,part.mass()*specificHeat),max(1.f,surface*4.f),
              rubber?75.f:aluminium?85.f:125.f,rubber?65.f:aluminium?85.f:115.f};
    nodes.emplace(part.id,node);

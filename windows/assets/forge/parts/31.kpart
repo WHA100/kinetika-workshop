@@ -1,0 +1,7 @@
+part "Редуктор тяговый" {
+  material aluminum
+  geometry {
+    revolve(width: 260, height: 260, length: 240, hollow: true, wall: 24)
+  }
+  module gear tune 174
+}

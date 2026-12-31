@@ -1,0 +1,7 @@
+part "Стойка трек" {
+  material steel
+  geometry {
+    cylinder(width: 74, height: 74, length: 370, hollow: true, wall: 7)
+  }
+  module spring tune 152
+}

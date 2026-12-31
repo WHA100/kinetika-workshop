@@ -1,0 +1,7 @@
+part "Редуктор спринт" {
+  material aluminum
+  geometry {
+    revolve(width: 210, height: 210, length: 190, hollow: true, wall: 17)
+  }
+  module gear tune 82
+}

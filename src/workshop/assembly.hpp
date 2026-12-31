@@ -1,7 +1,8 @@
 #pragma once
 #include "base.hpp"
+#include "forge_spec.hpp"
 const int paints[]={0xff5414,0xffbc22,0x1ac4ae,0x3886ff,0xd73142,0xe3e6e5,0x363b45,0x914adc};
-enum K {Frame,Tire,Seat,Engine,Electric,Battery,Tank,Cage,Hood,Panel,Bumper,Dash,Lights,Beam,Plate,Block,Anchor,Rotor,Hinge,Ram,Fan,Fork,Spring,Cone,Rocket,Jet,BoostTank,Wing,Stabilizer,Spoiler,Fin,Lift,Gyro,Airbrake,Skid,Nose,Crumple,Guard,Armor,Fender,Roof,TailLamp,Cargo,Truss,Strut,Ballast,Drum,Thruster,Trail,Slick,Honeycomb,Pusher,V8,Twin,LongWing,HeavyLift,Sand,Kart,Duct,MicroJet,Canard,Flaps,RaceFrame,Splitter,TankXL,PackXL,Tubes,Channel,Bracket,Beacon,Crate,Rack,TruckFrame,TruckCab,Diesel,TruckTire,RailWheel,Hitch,Drawbar,Deck,Freight,Cistern,Tipper,Stack,Bell,Stage,Cap,Outrigger,Cushion,Bogie,SideRail,Mudguards,VaneFin,Mono,VelaNose,VelaTail,VelaDoors,VelaGlass,Forged,DesertFrame,DesertCage,DesertPanels,LongTravel,DesertWheel,DesertRear,V12,Turbo4,Flux,Blower,IonFrame,IonWing,IonTail,RodFrame,RodCab,RodGrille,DragWheel,Swift,Skylance,SweepL,SweepR,Kite,TailBoom,Condor,MainRotor,TailRotor,Bastion,Treads,Citadel,Bore,DriftFrame,Scoop,DriftRear,DriftDoors,SedanGlass,CoupeGlass,WagonGlass,Parcel,Transit,GeneratedBeam,GeneratedSheet,GeneratedBlock,Count};
+enum K {Frame,Tire,Seat,Engine,Electric,Battery,Tank,Cage,Hood,Panel,Bumper,Dash,Lights,Beam,Plate,Block,Anchor,Rotor,Hinge,Ram,Fan,Fork,Spring,Cone,Rocket,Jet,BoostTank,Wing,Stabilizer,Spoiler,Fin,Lift,Gyro,Airbrake,Skid,Nose,Crumple,Guard,Armor,Fender,Roof,TailLamp,Cargo,Truss,Strut,Ballast,Drum,Thruster,Trail,Slick,Honeycomb,Pusher,V8,Twin,LongWing,HeavyLift,Sand,Kart,Duct,MicroJet,Canard,Flaps,RaceFrame,Splitter,TankXL,PackXL,Tubes,Channel,Bracket,Beacon,Crate,Rack,TruckFrame,TruckCab,Diesel,TruckTire,RailWheel,Hitch,Drawbar,Deck,Freight,Cistern,Tipper,Stack,Bell,Stage,Cap,Outrigger,Cushion,Bogie,SideRail,Mudguards,VaneFin,Mono,VelaNose,VelaTail,VelaDoors,VelaGlass,Forged,DesertFrame,DesertCage,DesertPanels,LongTravel,DesertWheel,DesertRear,V12,Turbo4,Flux,Blower,IonFrame,IonWing,IonTail,RodFrame,RodCab,RodGrille,DragWheel,Swift,Skylance,SweepL,SweepR,Kite,TailBoom,Condor,MainRotor,TailRotor,Bastion,Treads,Citadel,Bore,DriftFrame,Scoop,DriftRear,DriftDoors,SedanGlass,CoupeGlass,WagonGlass,Parcel,Transit,GeneratedBeam,GeneratedSheet,GeneratedBlock,GeneratedRod,GeneratedTriangle,GeneratedTube,GeneratedComposite,Count};
 struct Def {const char* file;const char* name;V size;float kg;int tab;const char* tip;};
 const Def defs[]={
  {"frame","Рама",{1.62,.23,3.65},162,0,"Основа шасси"},
@@ -144,10 +145,21 @@ const Def defs[]={
  {"transit","Секция автобуса",{2.38,2.17,4.13},479,4,"Модуль салона с окнами"},
  {"","Балка",{.16f,.16f,1.20f},0,2,"Прямоугольное сечение"},
  {"","Лист",{.80f,.05f,.80f},0,2,"Сплошной лист"},
- {"","Блок",{.28f,.28f,.28f},0,2,"Сплошная заготовка"}
+ {"","Блок",{.28f,.28f,.28f},0,2,"Сплошная заготовка"},
+ {"","Стержень",{.16f,.16f,1.20f},0,2,"Сплошное округлое сечение"},
+ {"","Треугольный профиль",{.24f,.24f,1.20f},0,2,"Сплошная треугольная призма"},
+ {"","Прямоугольная труба",{.24f,.24f,1.20f},0,2,"Полое сечение со сквозным каналом"},
+ {"","Составная деталь",{.20f,.20f,.40f},0,2,"Собственные форма и материал"}
 };
 static_assert(size(defs)==Count);
-inline bool generatedPart(int kind){return kind>=GeneratedBeam&&kind<=GeneratedBlock;}
+inline bool generatedPart(int kind){return kind>=GeneratedBeam&&kind<=GeneratedComposite;}
+inline bool generatedSection(int kind){return kind==GeneratedRod||kind==GeneratedTriangle;}
+inline constexpr int rodSides=24;
+inline float sectionAreaFraction(int kind){
+ if(kind==GeneratedRod)return rodSides*sinf(2.f*PI/rodSides)/8.f;
+ return kind==GeneratedTriangle?.5f:1.f;
+}
+inline V sectionCentroid(int kind,V dim){return kind==GeneratedTriangle?V(0,-dim.y()/6.f,0):O;}
 bool coupling(int k){return k==Hitch||k==Drawbar;}
 bool joint(int k){return k==Rotor||k==Hinge||k==Ram||coupling(k);}
 struct MaterialProfile {
@@ -162,20 +174,76 @@ inline bool validMaterial(const MaterialProfile& m){
  isfinite(m.thermal)&&m.thermal>=0&&m.thermal<=500&&
  isfinite(m.electrical)&&m.electrical>=0&&m.electrical<=1.e8f;
 }
+struct PartBox {V center=O,size=V(.20f,.20f,.40f);};
+
 struct Part {
  int k=Frame,id=0,parent=0,paint=0;
  V p=O; Q q=Q::getIdentity();V scale=ONE;
  int mode=0;
  T local()const{return pos(p,q);}
- V size()const{return defs[k].size*scale;}
+ V baseSize()const{return k==GeneratedComposite&&(forged()||!boxes.empty())?boxBounds:defs[k].size;}
+ V size()const{return baseSize()*scale;}
  V extent()const{return btMatrix3x3(q).absolute()*size()*.5f;}
+ V massCenter()const{
+  if(k==GeneratedComposite&&(forged()||!boxes.empty()))return local()*(boxCenter*scale);
+  return generatedSection(k)?local()*sectionCentroid(k,size()):p;
+ }
  int material=0; // 0 original, 1 steel, 2 aluminium, 3 rubber, 4 glass, 5 custom
  int materialKind()const{return generatedPart(k)&&!material?1:material;}
  float mass()const;
  bool detached=false;
  MaterialProfile custom;
+ float tubeWall=.01f;
+ static constexpr int maxBoxes=8;
+ vector<PartBox> boxes;
+ V boxBounds=O,boxCenter=O;
+ float boxVolume=0;
+ ForgeSpec forge;
+ shared_ptr<const Forge::Geometry> forgeGeometry;
+ bool forged()const{return k==GeneratedComposite&&bool(forgeGeometry);}
+ bool setBoxes(vector<PartBox> next);
+ bool validTubeWall()const{return isfinite(tubeWall)&&tubeWall>=.001f&&2.f*tubeWall<=min(size().x(),size().y())-.002f;}
  int group()const{return !detached&&joint(k)?id:parent;}
 };
+inline bool Part::setBoxes(vector<PartBox> next){
+ if(k!=GeneratedComposite||next.empty()||next.size()>maxBoxes)return false;
+ V lo=ONE*20.f,hi=-lo;
+ for(const auto& box:next){
+  if(!(box.center.length2()<=144.f))return false;
+  for(int axis=0;axis<3;++axis)if(!(box.size[axis]>=.019999f&&box.size[axis]<=3.f))return false;
+  lo.setMin(box.center-box.size*.5f);
+  hi.setMax(box.center+box.size*.5f);
+ }
+ V bounds=hi-lo;
+ if(bounds[bounds.maxAxis()]>6.f)return false;
+
+ constexpr float touch=.00005f;
+ array<unsigned,maxBoxes> neighbors{};
+ for(size_t i=0;i<next.size();++i)for(size_t j=i+1;j<next.size();++j){
+  V penetration=(next[i].size+next[j].size)*.5f-(next[i].center-next[j].center).absolute();
+  if(penetration[penetration.minAxis()]>touch)return false;
+  for(int axis=0;axis<3;++axis)if(abs(penetration[axis])<=touch
+     &&penetration[(axis+1)%3]>touch&&penetration[(axis+2)%3]>touch){
+   neighbors[i]|=1u<<j;
+   neighbors[j]|=1u<<i;
+  }
+ }
+ unsigned connected=1;
+ for(size_t pass=1;pass<next.size();++pass)
+  for(size_t i=0;i<next.size();++i)if(connected&(1u<<i))connected|=neighbors[i];
+ if(connected!=((1u<<next.size())-1u))return false;
+
+ float volume=0;
+ V center=O,origin=(lo+hi)*.5f;
+ for(auto& box:next){
+  box.center-=origin;
+  float fraction=box.size.x()*box.size.y()*box.size.z();
+  volume+=fraction;
+  center+=box.center*fraction;
+ }
+ boxes=std::move(next);boxBounds=bounds;boxCenter=center/volume;boxVolume=volume;
+ return true;
+}
 inline bool isWheel(int k);
 // Effective densities in kg/m^3. Original component masses describe assemblies
 // with voids; changing material preserves their effective material volume.
@@ -189,11 +257,18 @@ inline float originalDensity(int k){
  if(k==Honeycomb||k==Crumple)return 2700;
  return 7850;
 }
+#include "forge.hpp"
 inline float Part::mass()const{
+ if(forged())return forgeGeometry->kg*scale.x()*scale.y()*scale.z();
  if(generatedPart(k)){
   V d=size();
   float density=material==5?custom.density:materialDensity(materialKind());
-  return d.x()*d.y()*d.z()*density;
+  if(k==GeneratedComposite&&!boxes.empty())return boxVolume*scale.x()*scale.y()*scale.z()*density;
+  if(k==GeneratedTube){
+   float t=tubeWall;
+   return 2.f*t*(d.x()+d.y()-2.f*t)*d.z()*density;
+  }
+  return d.x()*d.y()*d.z()*density*sectionAreaFraction(k);
  }
  float ratio=material==5?custom.density/originalDensity(k):material?materialDensity(material)/originalDensity(k):1.f;
  return defs[k].kg*scale.x()*scale.y()*scale.z()*ratio;
@@ -215,7 +290,10 @@ inline V spawnPoint(int zone){if(zone==8)return V(600,0,124);if(zone==9)return V
 const char* wheelModes[]={"Авто","Ведущее","Рулевое","Свободное","Руль + тяга"};
 // Peak shaft power, rev limit, wheel speed at the top of first and
 // last gear (m/s), launch force per kW, number of gears, firing frequency.
-struct Motor {int kind,kw,limit;float first,top,pull;int gears,cylinders;const char* name;};
+#include "forge_engine.hpp"
+#include <optional>
+struct Motor {int kind,kw,limit;float first,top,pull;int gears,cylinders;const char* name;
+ int forgeId=0;float boostBar=0,peak=.71f;};
 constexpr Motor engines[]={
  {Engine,250,7100,17,75,31,6,6,"V6"},
  {Turbo4,355,7700,13,65,35,5,4,"I4 Turbo"},
@@ -228,6 +306,16 @@ constexpr Motor engines[]={
  {Flux,360,18200,101,101,49,1,0,"Flux"}
 };
 const Motor* motor(int k){for(auto& m:engines)if(m.kind==k)return &m;return nullptr;}
+inline optional<Motor> motor(const Part& p){
+ if(auto m=motor(p.k))return *m;
+ if(!p.forged()||p.forge.module!=1)return nullopt;
+ const auto& f=p.forge;auto rating=Forge::engine(f);
+ float first=clamp(f.rpm*.00235f,7.f,28.f);
+ float top=clamp(first*4.85f,38.f,138.f);
+ float peak=clamp(.69f+.18f*(1.f-float(f.stroke)/f.bore),.48f,.83f);
+ return Motor{GeneratedComposite,max(1,int(roundf(rating.kw))),f.rpm,first,top,
+    1020.f/first,f.rpm<5000?7:6,f.cylinders,f.name.c_str(),p.id,f.boost*.01f,peak};
+}
 int swapMotor(int kind){
  int i=0;while(i<size(engines)&&engines[i].kind!=kind)i++;
  if(i==size(engines))return kind;
@@ -284,13 +372,14 @@ struct Plan{
  int count(int k)const{int n=0;for(auto& a:parts)n+=a.k==k;return n;}
  float mass()const{float m=0;for(auto& a:parts)m+=a.mass();return m;}
  int shaft(bool electric)const{
-  int total=0;for(auto& m:engines)if((m.cylinders==0)==electric)total+=m.kw*count(m.kind);
+  int total=0;
+  for(const auto& part:parts)if(auto m=motor(part);m&&(m->cylinders==0)==electric)total+=m->kw;
   return total;
  }
  int power()const{return (fuelCapacity()?shaft(false):0)+(batteryCapacity()?shaft(true):0);}
- const Motor* mainMotor()const{
-  const Motor* best=nullptr;
-  for(auto& m:engines)if(count(m.kind)&&(!best||m.kw>best->kw))best=&m;
+ optional<Motor> mainMotor()const{
+  optional<Motor> best;
+  for(const auto& part:parts)if(auto m=motor(part);m&&(!best||m->kw>best->kw))best=m;
   return best;
  }
  bool canLink(int id,int to){
@@ -499,7 +588,7 @@ struct Plan{
   bool faultSignalTemplate(){
    int owner=0,observed=0;
    for(auto& pa:parts)if(pa.k==Dash&&!owner)owner=pa.id;
-   for(auto& pa:parts)if(motor(pa.k)){observed=pa.id;break;}
+   for(auto& pa:parts)if(motor(pa)){observed=pa.id;break;}
    if(!observed)for(auto& pa:parts)if(pa.id!=owner){observed=pa.id;break;}
    if(!observed)return false;
    return Logic::buildFaultSignal(logic,owner,observed);
@@ -508,7 +597,10 @@ struct Plan{
   ofstream f(path+".tmp");f.precision(8);
    bool hasLogic=!logic.empty(),hasMaterial=false;
    bool hasElectrical=electrical.enabled||!electrical.wires.empty()||transmission.ratio!=1||transmission.efficiency!=1||transmission.differential!=0||fluids.enabled||!fluids.hoses.empty()||watercraft.mode!=0||airshipVolume>0||maglev||walker||fatigue||hydraulics.enabled||pneumatics.enabled||thermal.enabled||constants.gravity!=9.81f||constants.stiffness!=1||constants.damping!=1;
-   for(auto& a:parts)if(a.material)hasMaterial=true;
+   for(auto& a:parts){
+    if(a.material)hasMaterial=true;
+    if(a.forged()||a.k==GeneratedTube||(a.k==GeneratedComposite&&!a.boxes.empty()))hasElectrical=true;
+   }
    if(hasLogic||hasMaterial||hasElectrical)f<<(hasElectrical?"KINETIKA6 ":hasMaterial?"KINETIKA5 ":"KINETIKA4 ")<<design<<" "<<parts.size()<<" "<<zone<<" "<<logic.version<<' '<<(logic.enabled?1:0)<<" "<<logic.ownerId<<" "<<logic.nextBlockId<<' '<<logic.blocks.size()<<" "<<logic.wires.size()<<"\n";
    else f<<"KINETIKA3 "<<design<<" "<<parts.size()<<" "<<zone<<"\n";
   for(auto& a:parts)f<<a.id<<" "<<a.k<<" "<<a.parent<<" "<<a.paint<<" "<<a.mode<<" "<<a.p.x()<<" "<<a.p.y()<<" "<<a.p.z()<<" "<<a.q.x()<<" "<<a.q.y()<<" "<<a.q.z()<<" "<<a.q.w()<<" "<<a.scale.x()<<" "<<a.scale.y()<<" "<<a.scale.z()<<"\n";
@@ -524,7 +616,27 @@ struct Plan{
       f<<"Y "<<int(hydraulics.enabled)<<" "<<hydraulics.pumpId<<" "<<hydraulics.reservoirId<<" "<<hydraulics.pressureMPa<<" "<<hydraulics.flowLmin<<" "<<hydraulics.boreMm<<"\n";
       f<<"N "<<int(pneumatics.enabled)<<" "<<pneumatics.compressorId<<" "<<pneumatics.receiverId<<" "<<pneumatics.maxMPa<<" "<<pneumatics.flowLmin<<" "<<pneumatics.boreMm<<" "<<pneumatics.volumeL<<"\n";
       f<<"A "<<int(thermal.enabled)<<" "<<thermal.radiatorId<<" "<<thermal.flowLmin<<" "<<thermal.conductanceKWK<<"\n";
-      for(auto& h:fluids.hoses)f<<"H "<<h.from<<" "<<h.to<<" "<<h.kind<<" "<<int(h.open)<<"\n";}
+      for(auto& h:fluids.hoses)f<<"H "<<h.from<<" "<<h.to<<" "<<h.kind<<" "<<int(h.open)<<"\n";
+      for(const auto& part:parts){
+       if(part.forged()){
+        Str recipe=Forge::encode(part.forge);
+        // A length-delimited K2 record escapes line breaks for the text
+        // stream. Comments and CRLF survive a round trip on both platforms.
+        Str wire;
+        for(char c:recipe){
+         if(c=='\n')wire+="%0A";else if(c=='\r')wire+="%0D";
+         else if(c=='%')wire+="%25";else wire+=c;
+        }
+        f<<"K2 "<<part.id<<" "<<wire.size()<<" "<<wire<<"\n";
+       }
+       if(part.k==GeneratedTube)f<<"U "<<part.id<<" "<<part.tubeWall<<"\n";
+       if(part.k==GeneratedComposite&&!part.boxes.empty()){
+        f<<"P "<<part.id<<" "<<part.boxes.size();
+        for(const auto& box:part.boxes)f<<" "<<box.center.x()<<" "<<box.center.y()<<" "<<box.center.z()
+          <<" "<<box.size.x()<<" "<<box.size.y()<<" "<<box.size.z();
+        f<<"\n";
+       }
+      }}
      if(hasMaterial)for(auto& a:parts)if(a.material){
       f<<"M "<<a.id<<" "<<a.material;
       if(a.material==5){
@@ -575,9 +687,50 @@ struct Plan{
    }
    for(auto& pa:b.parts)if(!b.canLink(pa.id,pa.parent))return fail("Файл чертежа повреждён");
    if(is4){
-    Str tok;bool over=false,gotElectrical=false,gotDrive=false,gotFluids=false,gotWater=false,gotGas=false,gotMaglev=false,gotConstants=false,gotWalker=false,gotHydraulics=false,gotPneumatics=false,gotFatigue=false,gotThermal=false;set<int> materialIds;set<pair<int,int>> wirePairs;set<pair<int,pair<int,int>>> hosePairs;
+    Str tok;bool over=false,gotElectrical=false,gotDrive=false,gotFluids=false,gotWater=false,gotGas=false,gotMaglev=false,gotConstants=false,gotWalker=false,gotHydraulics=false,gotPneumatics=false,gotFatigue=false,gotThermal=false;set<int> materialIds,tubeIds,compositeIds;set<pair<int,int>> wirePairs;set<pair<int,pair<int,int>>> hosePairs;
     while(f>>tok){
-     if(tok=="A"&&is6){
+     if((tok=="K"||tok=="K2")&&is6){
+      int id,length;
+      if(!(f>>id>>length)||length<=0||length>49152||!compositeIds.insert(id).second||f.get()!=' ')
+       return fail("Повреждён заголовок KPL");
+      auto* part=b.find(id);Str recipe(length,' '),error;ForgeSpec spec;
+      if(!part||part->k!=GeneratedComposite||!f.read(recipe.data(),length))return fail("Повреждён заголовок KPL");
+      if(tok=="K2"){
+       Str source;
+       for(size_t j=0;j<recipe.size();++j){
+        if(recipe[j]!='%'){source+=recipe[j];continue;}
+        Str code=recipe.substr(j,3);
+        if(code=="%0A")source+='\n';else if(code=="%0D")source+='\r';else if(code=="%25")source+='%';
+        else return fail("Повреждён текст KPL");
+        j+=2;
+       }
+       recipe=std::move(source);
+      }
+      if(!Forge::decode(recipe,spec,error))
+       return fail("Недопустимый рецепт KPL");
+      Part rebuilt=Forge::make(spec);
+      if(!rebuilt.forged()||(materialIds.count(id)&&part->material!=rebuilt.material))return fail("Проверьте материал KPL");
+      rebuilt.id=id;rebuilt.p=part->p;rebuilt.q=part->q;rebuilt.parent=part->parent;
+      rebuilt.scale=part->scale;rebuilt.mode=part->mode;rebuilt.paint=part->paint;
+      *part=std::move(rebuilt);
+     }else if(tok=="P"&&is6){
+      int id,count;
+      if(!(f>>id>>count)||count<1||count>Part::maxBoxes||!compositeIds.insert(id).second)
+       return fail("Файл чертежа повреждён");
+      auto* part=b.find(id);
+      if(!part||part->k!=GeneratedComposite)return fail("Файл чертежа повреждён");
+      vector<PartBox> boxes(count);
+      for(auto& box:boxes)if(!(f>>box.center[0]>>box.center[1]>>box.center[2]>>box.size[0]>>box.size[1]>>box.size[2]))
+       return fail("Файл чертежа повреждён");
+      if(!part->setBoxes(std::move(boxes)))return fail("Недопустимая форма составной детали");
+     }else if(tok=="U"&&is6){
+      int id;float wall;
+      if(!(f>>id>>wall)||!tubeIds.insert(id).second)return fail("Файл чертежа повреждён");
+      auto* part=b.find(id);
+      if(!part||part->k!=GeneratedTube)return fail("Файл чертежа повреждён");
+      part->tubeWall=wall;
+      if(!part->validTubeWall())return fail("Недопустимая толщина стенки трубы");
+     }else if(tok=="A"&&is6){
       int on;auto& a=b.thermal;
       if(gotThermal||!(f>>on>>a.radiatorId>>a.flowLmin>>a.conductanceKWK)||on<0||on>1||a.radiatorId<0||
        !(a.flowLmin>=.1f&&a.flowLmin<=500&&a.conductanceKWK>=.001f&&a.conductanceKWK<=100))
@@ -642,6 +795,7 @@ struct Plan{
       int id,m;
       if(!(f>>id>>m)||m<1||m>5||!b.find(id)||!materialIds.insert(id).second)
        return fail("Файл чертежа повреждён");
+      if(b.find(id)->forged()&&b.find(id)->forge.material!=m)return fail("Материал не совпадает с KPL");
       b.find(id)->material=m;
       if(m==5){
        auto& c=b.find(id)->custom;
@@ -668,6 +822,34 @@ struct Plan{
     // KINETIKA2/3 carry no logic: empty graph, enabled, no owner.
     b.logic=Logic::LogicGraph();
    }
+   for(const auto& part:b.parts)if(part.k==GeneratedTube&&!part.validTubeWall())
+    return fail("Недопустимая толщина стенки трубы");
    *this=b;return true;
   }
 };
+namespace Forge {
+// A designated hull includes sealed air in the displaced volume. Open
+// profiles and user cuts have no implied seal. Their solid alone displaces.
+inline float displacement(const Part& p){
+ if(!p.forged())return 0;
+ auto& s=p.forge;V d=p.size();
+ float box=d.x()*d.y()*d.z();
+ if(s.module==5&&s.ops.empty()){
+  if(s.shape==0)return box*sectionAreaFraction(GeneratedRod);
+  if(s.shape==1)return box;
+  if(s.shape==7)return box*sectionAreaFraction(GeneratedRod)*7.f/12.f;
+  if(s.shape==3)return box*sectionAreaFraction(GeneratedRod)*(.34f+.66f*.62f*.62f);
+ }
+ return p.boxVolume*p.scale.x()*p.scale.y()*p.scale.z();
+}
+inline bool configureWater(Plan& plan){
+ float hull=0,capacity=0;
+ for(auto& p:plan.parts)if(p.forged()&&!p.group()){
+  if(p.forge.module==5)hull+=displacement(p);
+  if(p.forge.module==6)capacity+=p.forge.tune;
+ }
+ if(hull<=0)return false;
+ plan.watercraft={2,clamp(hull,.1f,10000.f),min(capacity,1000000.f)};
+ return true;
+}
+}

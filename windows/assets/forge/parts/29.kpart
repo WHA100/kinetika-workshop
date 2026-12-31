@@ -1,0 +1,6 @@
+part "Труба 90" {
+  material aluminum
+  geometry {
+    cylinder(width: 90, height: 90, length: 1210, hollow: true, wall: 3)
+  }
+}

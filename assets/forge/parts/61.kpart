@@ -1,0 +1,7 @@
+part "Корпус Кит" {
+  material aluminum
+  geometry {
+    cylinder(width: 2000, height: 2000, length: 6400, hollow: true, wall: 25)
+  }
+  module hull tune 100
+}

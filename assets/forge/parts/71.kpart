@@ -1,0 +1,7 @@
+part "Горизонтальный руль" {
+  material polymer
+  geometry {
+    block(width: 2650, height: 88, length: 510, hollow: true, wall: 8)
+  }
+  module plane tune 122
+}

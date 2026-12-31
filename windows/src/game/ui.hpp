@@ -8,7 +8,7 @@ struct UI {
   vector<int> codes;
   for(int i=32;i<127;i++)codes.push_back(i);
   for(int i=1024;i<1120;i++)codes.push_back(i);
-  for(int i:{178,171,187,176,183,215,8212,8211,8592,8594,8593,8595,8722,8470})codes.push_back(i);
+  for(int i:{178,179,171,187,176,183,215,8212,8211,8592,8594,8593,8595,8722,8470})codes.push_back(i);
   font=LoadFontEx("assets/ui.ttf",46,codes.data(),codes.size());GenTextureMipmaps(&font.texture);SetTextureFilter(font.texture,TEXTURE_FILTER_TRILINEAR);
  }
  void refresh(){

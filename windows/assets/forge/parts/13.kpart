@@ -1,0 +1,7 @@
+part "Кварц V10" {
+  material aluminum
+  geometry {
+    engine(cylinders: 10, layout: V, bore: 95, stroke: 71,
+           compression: 13.1, rpm: 11200, boost: 0.45)
+  }
+}

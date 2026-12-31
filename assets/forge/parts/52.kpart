@@ -1,0 +1,10 @@
+part "Опора оси" {
+ material aluminum
+ geometry {
+  block width 310 height 95 length 160 wall 6 hollow 0 count 6
+  union block axis Z offset 0 95 0 width 140 height 130 length 110
+  subtract cylinder axis Z offset 0 92 0 width 72 height 72 length 170
+ }
+ module 0 tune 100
+ motor cylinders 8 layout 0 bore 86 stroke 86 compression10 100 rpm 7000 boost100 0
+}

@@ -1,0 +1,9 @@
+# Задача 2. Сравните мощность при двух значениях наддува
+part "Шторм V16" {
+  material aluminum
+  geometry {
+    engine(cylinders: 16, layout: V,
+           bore: 118, stroke: 108, compression: 10.4,
+           rpm: 7800, boost: 1.80)
+  }
+}

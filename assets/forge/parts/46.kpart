@@ -1,0 +1,6 @@
+part "Верхний воздуховод" {
+  material polymer
+  geometry {
+    block(width: 730, height: 254, length: 920, hollow: true, wall: 9)
+  }
+}

@@ -1,0 +1,50 @@
+KINETIKA6 22 21 1 1 1 0 1 0 0
+1 99 0 0 0 0 0.77200001 -0.061000001 0 0 0 1 1 1 1
+2 100 0 0 0 0 1.296 0.29100001 0 0 0 1 1 1 1
+3 101 0 0 0 0 0.847 -0.57499999 0 0 0 1 1 1 1
+4 104 0 0 0 0 1.1210001 1.479 0 0 0 1 1 1 1
+5 102 0 6 0 0 0.83899999 -1.2850001 0 0 0 1 1 1 1
+6 103 0 0 0 -1.344 0.56199998 -1.2970001 0 0 0 1 1 1 1
+7 103 0 0 0 1.344 0.56199998 -1.2970001 0 0 0 1 1 1 1
+8 102 0 6 0 0 0.83899999 1.309 0 0 0 1 1 1 1
+9 103 0 0 0 -1.344 0.56199998 1.2970001 0 0 0 1 1 1 1
+10 103 0 0 0 1.344 0.56199998 1.2970001 0 0 0 1 1 1 1
+11 2 0 6 0 0 1.059 0.192 0 0 0 1 1 1 1
+12 11 0 6 0 0 0.99400002 -0.46799999 0 0 0 1 0.80199999 0.94999999 0.92500001
+13 144 0 6 0 0 0.93699998 1.2869999 0 0 0 1 1 1 1
+14 6 0 6 0 0 0.73000002 -1.1720001 0 0 0 1 0.71499997 0.72500002 0.94999999
+15 144 0 1 0 0 0.87 0.55000001 0 0 0 1 1 1 1
+16 144 0 0 0 0 1.89 0.12 0 0 0 1 1 1 1
+17 144 0 2 0 0 1.04 -1.49 0 0 0 1 1 1 1
+18 144 0 0 0 -0.95999998 0.86000001 1.3 0.70710677 0 0 0.70710677 1 1 1
+19 144 0 2 0 -0.74000001 1.47 1.33 -0.70710677 -0 -0 0.70710677 1 1 1
+20 144 0 0 0 0.95999998 0.86000001 1.3 0.70710677 0 0 0.70710677 1 1 1
+21 144 0 2 0 0.74000001 1.47 1.33 -0.70710677 -0 -0 0.70710677 1 1 1
+E 0
+D 1 1 0
+F 0
+R 0 3 800
+G 0
+V 0
+L 0
+Q 0
+Z 9.8100004 1 1
+Y 0 0 0 16 30 80
+N 0 0 0 0.80000001 120 50 50
+A 0 0 30 0.34999999
+K2 13 192 part "Каскад I5" {%0A  material aluminum%0A  geometry {%0A    engine(cylinders: 5, layout: inline, bore: 85, stroke: 90,%0A           compression: 10.3, rpm: 7900, boost: 1.66)%0A  }%0A}
+K2 15 188 part "Редуктор тяговый" {%0A  material aluminum%0A  geometry {%0A    revolve(width: 260, height: 260, length: 240, hollow: true, wall: 24)%0A  }%0A  module gear tune 174%0A}
+K2 16 163 part "Верхний воздуховод" {%0A  material polymer%0A  geometry {%0A    block(width: 730, height: 254, length: 920, hollow: true, wall: 9)%0A  }%0A}
+K2 17 141 part "Капот-призма" {%0A  material polymer%0A  geometry {%0A    extrude(width: 1050, height: 275, length: 960, wall: 14)%0A  }%0A}
+K2 18 180 part "Стойка ралли" {%0A  material aluminum%0A  geometry {%0A    cylinder(width: 90, height: 90, length: 480, hollow: true, wall: 8)%0A  }%0A  module spring tune 109%0A}
+K2 19 153 part "Колено впуска" {%0A  material polymer%0A  geometry {%0A    sweep(width: 152, height: 152, length: 415, hollow: true, wall: 5)%0A  }%0A}
+K2 20 180 part "Стойка ралли" {%0A  material aluminum%0A  geometry {%0A    cylinder(width: 90, height: 90, length: 480, hollow: true, wall: 8)%0A  }%0A  module spring tune 109%0A}
+K2 21 153 part "Колено впуска" {%0A  material polymer%0A  geometry {%0A    sweep(width: 152, height: 152, length: 415, hollow: true, wall: 5)%0A  }%0A}
+M 13 2
+M 15 2
+M 16 3
+M 17 3
+M 18 2
+M 19 3
+M 20 2
+M 21 3

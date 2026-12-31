@@ -1,0 +1,6 @@
+part "Окно пилота" {
+  material polymer
+  geometry {
+    boolean(width: 800, height: 540, length: 54, wall: 38)
+  }
+}

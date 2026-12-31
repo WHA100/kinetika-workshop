@@ -1,0 +1,6 @@
+part "Понтон Тритон" {
+  material polymer
+  geometry {
+    cylinder(width: 446, height: 446, length: 2940, hollow: true, wall: 7)
+  }
+}

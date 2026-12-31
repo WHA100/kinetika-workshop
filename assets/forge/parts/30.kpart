@@ -1,0 +1,6 @@
+part "Сопло Метеор" {
+  material aluminum
+  geometry {
+    revolve(width: 280, height: 280, length: 420, hollow: true, wall: 6)
+  }
+}

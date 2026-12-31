@@ -1,0 +1,7 @@
+part "Рифт B10" {
+  material aluminum
+  geometry {
+    engine(cylinders: 10, layout: boxer, bore: 90, stroke: 82,
+           compression: 11, rpm: 8800, boost: 1.67)
+  }
+}

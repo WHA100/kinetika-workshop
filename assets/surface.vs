@@ -7,6 +7,7 @@ uniform mat4 matModel;
 uniform mat4 matNormal;
 uniform mat4 lightVP;
 uniform int mode;
+uniform float timeOfRun;
 uniform int gridType;
 uniform vec3 dimensions;
 uniform vec3 delta[90];
@@ -71,8 +72,14 @@ void deform(inout vec3 p,inout vec3 normal){
 void main(){
  vec3 p=vertexPosition,n=vertexNormal;crush=0.;materialPos=p;
  if(gridType>0)deform(p,n);
+ if(mode==7){
+  vec3 q=(matModel*vec4(p,1.)).xyz;
+  float a=.72*q.x+.43*q.z+1.3*timeOfRun,b=.34*q.z-.87*timeOfRun;
+  p.y+=.075*sin(a)+.042*sin(b);
+  n=normalize(vec3(-.054*cos(a),1.,-.03225*cos(a)-.01428*cos(b)));
+ }
  vec4 world=matModel*vec4(p,1.);
- P=world.xyz;N=normalize(mat3(matNormal)*n);
+ P=world.xyz;N=mode==7?n:normalize(mat3(matNormal)*n);
  C=vertexColor;L=lightVP*world;
  gl_Position=mvp*vec4(p,1.);
  if(mode==3)gl_Position.z=gl_Position.w;

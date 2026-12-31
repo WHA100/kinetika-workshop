@@ -453,10 +453,16 @@ static void logicIsolationSuite(){
  delete guest;delete home;
  printf("LogicIsolation ok\n");
 }
+#include "fragment_contact_tests.inl"
+#include "forge_tests.inl"
+#include "forge_water_tests.inl"
 int main(int argc,char** argv){
  if(argc>1){
   Str suite=argv[1];
   if(suite=="bench")crashSuite();
+  else if(suite=="FragmentContacts")fragmentContacts();
+  else if(suite=="ForgePhysics")forgePhysics();
+  else if(suite=="ForgeWater")forgeWater();
   else if(suite=="lap")lapSuite();
   else if(suite=="components")components();
    else if(suite=="LogicGraph")logicGraphSuite();

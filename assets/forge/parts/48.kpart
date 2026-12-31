@@ -1,0 +1,6 @@
+part "Перископ" {
+  material steel
+  geometry {
+    cylinder(width: 115, height: 115, length: 1720, hollow: true, wall: 4)
+  }
+}

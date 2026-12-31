@@ -8,7 +8,7 @@ void Editor::powerPanel(UI& u){
  u.label("АКБ  "+num(plan.batteryCapacity())+" кВт·ч",x+228,y+51,17,lime);
  u.label("Мощность  "+num(plan.power())+" кВт",x+435,y+51,17,lime);
  vector<int> ids;
- for(auto& p:plan.parts)if(motor(p.k)||isWheel(p.k)||joint(p.k)||p.k==Battery||p.k==PackXL||p.k==Tank||p.k==TankXL)ids.push_back(p.id);
+ for(auto& p:plan.parts)if(motor(p)||(p.forged()&&p.forge.module>=2)||isWheel(p.k)||joint(p.k)||p.k==Battery||p.k==PackXL||p.k==Tank||p.k==TankXL)ids.push_back(p.id);
  int per=8,pages=max(1,((int)ids.size()+per-1)/per);
  powerPage=clamp(powerPage,0,pages-1);
  u.label("Узлы привода и запаса энергии",x+20,y+86,17,muted);
@@ -19,9 +19,12 @@ void Editor::powerPanel(UI& u){
   auto* p=plan.find(ids[powerPage*per+j]);if(!p)continue;
   float yy=y+115+j*38;
   u.rect(x+16,yy,w-32,34,tile,5);
-  u.label("#"+num(p->id)+"  "+defs[p->k].name,x+25,yy+7,16,ink,0,255);
-  if(auto* m=motor(p->k)){
+  u.label("#"+num(p->id)+"  "+(p->forged()?p->forge.name:defs[p->k].name),x+25,yy+7,16,ink,0,255);
+  if(auto m=motor(*p)){
    u.label(num(m->kw)+" кВт   /   "+num(m->limit)+" об/мин   /   "+num(m->gears)+" пер.",x+290,yy+7,15,muted,0,320);
+  }else if(p->forged()&&p->forge.module>=2){
+   const char* role=p->forge.module==2?"Редуктор":p->forge.module==3?"Подвеска":"Крыло";
+   u.label(Str(role)+"   /   "+num(p->forge.tune)+" %",x+290,yy+7,15,muted,0,320);
   }else if(isWheel(p->k)){
    if(u.button(x+310,yy+3,295,28,Str("Режим   /   ")+wheelModes[p->mode]+"  >",false,14)){
     checkpoint();p->mode=(p->mode+1)%5;
@@ -56,8 +59,8 @@ void Editor::electricalPanel(UI& u){
  for(int j=0;j<per&&wirePage*per+j<(int)ids.size();j++){
   auto* p=plan.find(ids[wirePage*per+j]);if(!p)continue;
   float yy=y+96+j*42;
-  Str role=p->k==Battery||p->k==PackXL?"АКБ":motor(p->k)?(motor(p->k)->cylinders?"Ген.":"Нагрузка"):"Проводник";
-  u.label("#"+num(p->id)+"  "+defs[p->k].name+"  /  "+role,x+20,yy+7,15,ink,0,230);
+  Str role=p->k==Battery||p->k==PackXL?"АКБ":motor(*p)?(motor(*p)->cylinders?"Ген.":"Нагрузка"):"Проводник";
+  u.label("#"+num(p->id)+"  "+(p->forged()?p->forge.name:defs[p->k].name)+"  /  "+role,x+20,yy+7,15,ink,0,230);
   if(u.button(x+254,yy,77,30,"От",wireFrom==p->id,14))wireFrom=p->id;
   if(u.button(x+335,yy,77,30,"К",wireTo==p->id,14))wireTo=p->id;
  }
@@ -129,8 +132,8 @@ void Editor::fluidPanel(UI& u){
  for(int j=0;j<per&&wirePage*per+j<(int)ids.size();j++){
   auto* p=plan.find(ids[wirePage*per+j]);if(!p)continue;
   float yy=y+96+j*42;
-  Str role=p->k==Battery||p->k==PackXL?"АКБ":motor(p->k)?(motor(p->k)->cylinders?"Ген.":"Нагрузка"):"Проводник";
-  u.label("#"+num(p->id)+"  "+defs[p->k].name+"  /  "+role,x+20,yy+7,15,ink,0,230);
+  Str role=p->k==Battery||p->k==PackXL?"АКБ":motor(*p)?(motor(*p)->cylinders?"Ген.":"Нагрузка"):"Проводник";
+  u.label("#"+num(p->id)+"  "+(p->forged()?p->forge.name:defs[p->k].name)+"  /  "+role,x+20,yy+7,15,ink,0,230);
   if(u.button(x+254,yy,77,30,"От",wireFrom==p->id,14))wireFrom=p->id;
   if(u.button(x+335,yy,77,30,"К",wireTo==p->id,14))wireTo=p->id;
  }

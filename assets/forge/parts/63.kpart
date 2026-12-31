@@ -1,0 +1,6 @@
+part "Нос Сапфира" {
+  material polymer
+  geometry {
+    loft(width: 1050, height: 1050, length: 910, hollow: true, wall: 9)
+  }
+}

@@ -1,0 +1,7 @@
+part "Корпус Сапфир" {
+  material aluminum
+  geometry {
+    cylinder(width: 1050, height: 1050, length: 4300, hollow: true, wall: 12)
+  }
+  module hull tune 100
+}

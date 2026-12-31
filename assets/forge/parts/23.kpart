@@ -1,0 +1,6 @@
+part "Обтекатель Игла" {
+  material polymer
+  geometry {
+    loft(width: 420, height: 420, length: 1150, hollow: true, wall: 5)
+  }
+}

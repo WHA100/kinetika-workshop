@@ -1,0 +1,7 @@
+part "Стойка ралли" {
+  material aluminum
+  geometry {
+    cylinder(width: 90, height: 90, length: 480, hollow: true, wall: 8)
+  }
+  module spring tune 109
+}

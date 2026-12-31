@@ -36,7 +36,7 @@ struct PneumaticNetwork {
   if(group.count(receiver)){
    int r=root(receiver);
    for(auto& p:plan.parts)if(p.k==Ram&&health(p.id)>.01f&&group.count(p.id)&&root(p.id)==r)poweredRams.insert(p.id);
-   if(motorPart&&motor(motorPart->k)&&health(compressor)>.01f&&group.count(compressor)&&root(compressor)==r&&shaftKW>0){
+   if(motorPart&&motor(*motorPart)&&health(compressor)>.01f&&group.count(compressor)&&root(compressor)==r&&shaftKW>0){
     // Isothermal compression work per litre of free air, with 70% efficiency.
     float work=ambient*max(.01f,logf(1+max(.001f,pressure)/ambient))/.70f;
     float rate=min(maxFlow*clamp(health(compressor),0.f,1.f),shaftKW*60.f/work);

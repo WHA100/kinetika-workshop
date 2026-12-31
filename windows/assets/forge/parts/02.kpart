@@ -1,0 +1,7 @@
+part "Стриж B2" {
+  material aluminum
+  geometry {
+    engine(cylinders: 2, layout: boxer, bore: 91, stroke: 78,
+           compression: 12, rpm: 9300, boost: 0.65)
+  }
+}

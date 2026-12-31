@@ -77,6 +77,7 @@ float mountStrength(int k)const{
 void tear(const Part& p,SoftBody& skin,T t,Cut cut,Body* loose=nullptr){
  auto& frame=frames.at(p.group());auto& g=links.at(p.group());
  auto& pieces=fragments[p.id];
+ pieceSteps=3;
  lastHull.erase(p.id);
  Body* parent=loose?loose:g.body;
  V bulk=parent->getLinearVelocity();
@@ -255,6 +256,9 @@ bool updateMount(Part& p,SoftBody& skin,bool unsupported=false){
 
 // Maintain each separated piece's contact hull as its own remaining
 // springs flex. Rigid translation and rotation never require a rebuild.
+// Revisit neighbours for two more ticks as newly split pieces come
+// out of the release filter. Stable shapes use Bullet alone thereafter.
+int pieceSteps=0;
 void refreshPieces(const Part& p,const SoftBody& skin){
  auto [it,initial]=lastHull.try_emplace(p.id);
  auto& prior=it->second;
@@ -270,11 +274,18 @@ void refreshPieces(const Part& p,const SoftBody& skin){
  for(int i=0;i<cut.count();i++){
   auto& piece=pieces[i];auto b=piece.body;
   auto* hull=static_cast<btConvexHullShape*>(b->getCollisionShape());
-  int index=0;
+  int index=0;float delta=0;V updated[27];
   for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){
    V point=cut.original(cut.middle(i)+cut.size()*V(x,y,z)*.47f)*skin.dim;
-   hull->getUnscaledPoints()[index++]=point+skin.displacement(point)-piece.center;
+   updated[index]=point+skin.displacement(point)-piece.center;
+   delta=max(delta,(updated[index]-hull->getUnscaledPoints()[index]).length2());index++;
   }
+  // Don't discard the other pieces' persistent contacts when only
+  // one corner of a torn panel moved. Compare against the actual hull
+  // so small updates accumulate to the same 8 mm tolerance as reshape.
+  if(delta<.000064f)continue;
+  pieceSteps=3;
+  copy_n(updated,index,hull->getUnscaledPoints());
   hull->recalcLocalAabb();
   V inertia;float mass=1.f/b->getInvMass();hull->calculateLocalInertia(mass,inertia);
   b->setMassProps(mass,inertia);b->updateInertiaTensor();

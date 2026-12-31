@@ -1,0 +1,6 @@
+part "Рубка Кита" {
+  material polymer
+  geometry {
+    block(width: 940, height: 1020, length: 1590, hollow: true, wall: 22)
+  }
+}

@@ -1,0 +1,12 @@
+part "Коромысло" {
+ material aluminum
+ geometry {
+  block width 430 height 94 length 52 wall 5 hollow 0 count 6
+  union cylinder axis Z offset -165 0 0 width 92 height 92 length 88
+  subtract cylinder axis Z offset -165 0 0 width 56 height 56 length 96
+  union cylinder axis Z offset 165 0 0 width 92 height 92 length 88
+  subtract cylinder axis Z offset 165 0 0 width 56 height 56 length 96
+ }
+ module 0 tune 100
+ motor cylinders 8 layout 0 bore 86 stroke 86 compression10 100 rpm 7000 boost100 0
+}

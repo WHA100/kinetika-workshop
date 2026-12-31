@@ -1,0 +1,7 @@
+part "Шторм V8" {
+  material aluminum
+  geometry {
+    engine(cylinders: 8, layout: V, bore: 103, stroke: 97,
+           compression: 9.6, rpm: 7600, boost: 1.82)
+  }
+}

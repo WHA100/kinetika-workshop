@@ -1,0 +1,7 @@
+part "Гелиос V16" {
+  material aluminum
+  geometry {
+    engine(cylinders: 16, layout: V, bore: 154, stroke: 96,
+           compression: 16.4, rpm: 7300, boost: 2.5)
+  }
+}

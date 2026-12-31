@@ -1,0 +1,6 @@
+part "Рамка винта" {
+  material aluminum
+  geometry {
+    cylinder(width: 1040, height: 1040, length: 240, hollow: true, wall: 15)
+  }
+}

@@ -1,0 +1,6 @@
+part "Рубка" {
+  material polymer
+  geometry {
+    block(width: 620, height: 730, length: 1150, hollow: true, wall: 18)
+  }
+}

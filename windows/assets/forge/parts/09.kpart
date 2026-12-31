@@ -1,0 +1,7 @@
+part "Кузнец I6" {
+  material steel
+  geometry {
+    engine(cylinders: 6, layout: inline, bore: 132, stroke: 161,
+           compression: 17.9, rpm: 3400, boost: 1.87)
+  }
+}

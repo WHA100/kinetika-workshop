@@ -1,0 +1,6 @@
+part "Колено впуска" {
+  material polymer
+  geometry {
+    sweep(width: 152, height: 152, length: 415, hollow: true, wall: 5)
+  }
+}

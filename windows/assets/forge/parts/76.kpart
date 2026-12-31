@@ -1,0 +1,6 @@
+part "Кольцо корпуса" {
+  material polymer
+  geometry {
+    cylinder(width: 1540, height: 1540, length: 110, hollow: true, wall: 23)
+  }
+}

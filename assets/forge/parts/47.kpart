@@ -1,0 +1,6 @@
+part "Соты 8" {
+  material aluminum
+  geometry {
+    array(width: 480, height: 340, length: 315, wall: 7, count: 8)
+  }
+}

@@ -1,0 +1,6 @@
+part "Плавник" {
+  material aluminum
+  geometry {
+    extrude(width: 84, height: 690, length: 710, wall: 12)
+  }
+}

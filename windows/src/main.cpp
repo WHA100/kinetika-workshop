@@ -18,7 +18,7 @@ int main(int argc,char** argv){
 #endif
   if(!preview)fs::create_directories(saves);
   SetConfigFlags(FLAG_MSAA_4X_HINT|FLAG_WINDOW_RESIZABLE|(preview?FLAG_WINDOW_HIDDEN:FLAG_VSYNC_HINT));
-  InitWindow(1280,760,"KINETIKA 2.26   /   Мастерская");
+  InitWindow(1280,760,"KINETIKA 2.34   /   Мастерская");
   SetExitKey(KEY_NULL);SetWindowMinSize(850,536);
   if(preview)if(const char* dims=getenv("KINETIKA_GALLERY_SIZE")){
    int width=0,height=0;
@@ -116,7 +116,7 @@ int main(int argc,char** argv){
     if(frame==49||frame==50){
      editor.plan.preset(frame%2?24:22);launch();
      for(int i=0;i<195;i++){Controls c;c.gas=1;play.advance(c);}
-     play.look=2.26f;play.tilt=-.142f;play.camera(.2);
+     play.look=2.29f;play.tilt=-.142f;play.camera(.2);
     }
     if(frame>=51&&frame<=54){
      editor.plan.preset(frame%2?24:22);editor.plan.zone=2;play.speedIndex=2;play.crashTest(editor.plan);
@@ -137,7 +137,7 @@ int main(int argc,char** argv){
     }
     if(frame==64||frame==65){
      editor.plan.preset(frame==64?24:22);launch();
-     play.look=2.28;play.tilt=-.069;play.arm=5.84;
+     play.look=2.29;play.tilt=-.069;play.arm=5.84;
      for(int i=0;i<80;i++)play.advance({});
      auto& s=*play.sim;s.stress=true;
      if(frame==65)s.inspect=s.equipment[DesertWheel][1];

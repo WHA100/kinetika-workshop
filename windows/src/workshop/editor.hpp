@@ -2,15 +2,40 @@
 #include "ui.hpp"
 #include "trackpad.hpp"
 #include "scenario.hpp"
+#include "part_library.hpp"
+#include "composite_history.hpp"
+#include "composite_tools.hpp"
+#include "preview_handles.hpp"
+#include "forge_state.hpp"
 struct Editor {
  bool quickTest=false;int testSpeed=140;
  bool showLab=false;bool science=false;Plan plan;vector<Plan> past,future;int selection=0,tab=0,slot=1,menu=0;
  int logicSel=0,logicFrom=0,logicPort=0,logicPage=0;float logicScroll=0,logicPan=0;int logicDrag=0;float logicDX=0,logicDY=0;
  void logicPanel(UI& u);
  void materialPanel(UI& u);
- void generatorPanel(UI& u);
- int generatedKind=GeneratedBeam,generatedMaterial=1,generatedCount=1,generatedGrowth=0;
- array<array<int,3>,3> generatedDimensions={{{16,16,120},{80,5,80},{28,28,28}}};
+ ForgeState forge;
+ void forgePanel(UI& u);
+ void forgeView(UI& u,float x,float y,float width,float height);
+ void forgeShelf(UI& u,float x,float y);
+ void forgeHelp(UI& u,float x,float y);
+ void forgeCode(UI& u,float x,float y);
+ void compositePanel(UI& u);
+ PartLibrary partLibrary;
+ void openPartLibrary();
+ bool drawLibrary(UI& u);
+ void partPreview(UI& u,float x,float y,float width,float height,
+                  Part& part,const vector<PartBox>& draft={},int selected=-1,
+                  const vector<PartBox>* mirrorPreview=nullptr);
+ float previewAngle=.43f,previewTilt=.28f;
+ bool previewRotating=false,showMassCenter=false;
+ PreviewHandles handles;
+ int previewDragField=-1,appliedMirror=-1;
+ float previewDragStart=0,previewDragValue=0;
+ float dragPreviewValue(UI& u,int field,float x,float y,float width,float value,float step);
+ vector<PartBox> compositeDraft={PartBox{}};
+ CompositeHistory compositeHistory;
+ MaterialProfile compositeMaterial;
+ int compositeSelection=0,editComposite=0;
  int placementCopies=1,placementGrowth=0;
  Scenarios::Scenario scenario;
  void scenarioPanel(UI& u);
@@ -55,6 +80,7 @@ struct Editor {
   if(plan.design==7||plan.design==11){dist=plan.design==11?16.25:13.98;pitch=.57;}
   if(plan.design==8){dist=10;target-=Z*.4;}
   if(plan.design==3){target-=Z*.69;dist=11.8;}
+  if(plan.watercraft.mode==2){dist=15.6f;target=Y*1.35f;}
  }
  void init(Str path){folder=path;scenario.load(folder+"/scenario.kin");plan.preset(33);tab=5;resetView();}
  void cancel(){selection=0;tool=-1;drag=orbit=ghost=false;}
@@ -106,7 +132,7 @@ struct Editor {
   Part b=*a;if(across){b.p.setX(-b.p.x());b.q=Q(b.q.x(),-b.q.y(),-b.q.z(),b.q.w());place(b,false);}else{setTool(b.k);brush=b;}
  }
  void place(Part b,bool sym,int copies=1,int growthCm=0){
-  if((copies!=1||growthCm!=0)&&!Procedural::validRow(b,copies,growthCm)){
+  if((generatedPart(b.k)||copies!=1||growthCm!=0)&&!Procedural::validRow(b,copies,growthCm)){
    note("Недопустимые параметры партии");return;
   }
   bool reflected=copies==1&&sym&&abs(b.p.x())>.03f;
@@ -130,7 +156,21 @@ struct Editor {
    if(!GetRayCollisionBox(ray,{rv(a.p-e),rv(a.p+e)}).hit)continue;
    Q q=a.q;Matrix m=MatrixMultiply(MatrixScale(a.scale.x(),a.scale.y(),a.scale.z()),QuaternionToMatrix({q.x(),q.y(),q.z(),q.w()}));
    m.m12=a.p.x();m.m13=a.p.y();m.m14=a.p.z();
-   auto hit=GetRayCollisionMesh(ray,r.models[a.k],m);
+   RayCollision hit{};
+   if(a.forged())hit=GetRayCollisionMesh(ray,r.forgeModel(a).picking,m);
+   else if(Procedural::compoundProfile(a.k)){
+    T local=a.local(),inv=local.inverse();
+    Ray localRay={rv(inv*vec(ray.position)),rv(inv.getBasis()*vec(ray.direction))};
+    Procedural::eachBox(a,[&](const PartBox& box){
+     V half=box.size*.5f;
+     auto sample=GetRayCollisionBox(localRay,{rv(box.center-half),rv(box.center+half)});
+     if(sample.hit&&(!hit.hit||sample.distance<hit.distance))hit=sample;
+    });
+    if(hit.hit){
+     hit.point=rv(local*vec(hit.point));
+     hit.normal=rv(local.getBasis()*vec(hit.normal));
+    }
+   }else hit=GetRayCollisionMesh(ray,r.models[a.k],m);
    if(hit.hit&&hit.distance<best){best=hit.distance;at=vec(hit.point);normal=vec(hit.normal);id=a.id;}
   }return id;
  }
@@ -165,9 +205,11 @@ struct Editor {
   timeLeft-=dt;ghost=false;catalogDelta=installedDelta=0;
   if(pending&&!drag&&(quiet-=dt)<=0)writeDraft();
   if(!menu)replaceSlot=0;
+  if(menu==13&&partLibrary.open)return;
   bool cmd=IsKeyDown(KEY_LEFT_SUPER)||IsKeyDown(KEY_LEFT_CONTROL)||IsKeyDown(KEY_RIGHT_SUPER);
   bool shift=IsKeyDown(KEY_LEFT_SHIFT)||IsKeyDown(KEY_RIGHT_SHIFT);
-  if(IsKeyPressed(KEY_ESCAPE)){if(menu)menu=0;else cancel();return;}
+  if(IsKeyPressed(KEY_ESCAPE)){if(menu==12&&forge.snippets)forge.snippets=false;else if(menu)menu=0;else cancel();return;}
+  if(menu==12)return;
   if(IsKeyPressed(KEY_H))menu=menu?0:2;
   if(menu)return;
   if(cmd&&IsKeyPressed(KEY_S)){save();return;}
@@ -284,7 +326,7 @@ void Editor::inspector(UI& u,Renderer& r,float x,float y){
   for(int i=0;i<rows&&i+int(listTop)<(int)plan.parts.size();i++){
    auto& b=plan.parts[i+int(listTop)];
    if(u.hover(x-5,y,230,35))u.rect(x-5,y,230,35,over,5);
-   u.icon(r,b.k,x+18,y+17,42);u.label(defs[b.k].name,x+45,y+9,15,ink,0,131);
+   u.icon(r,b.k,x+18,y+17,42);u.label(b.forged()?b.forge.name:Str(defs[b.k].name),x+45,y+9,15,ink,0,140);
    u.label("#"+num(b.id),x+216,y+10,13,muted,1);
    if(u.hit(x,y,220,35))select(b.id);y+=36;
   }
@@ -306,9 +348,9 @@ void Editor::inspector(UI& u,Renderer& r,float x,float y){
    }else a->k=next;
    note(Str("Установлено   /   ")+defs[next].name);
   }
- }else u.label(defs[a->k].name,x,y,23,ink,0,220);
+ }else u.label(a->forged()?a->forge.name:defs[a->k].name,x,y,23,ink,0,220);
  y+=30;
- u.label(defs[a->k].tip,x,y,15,muted,0,219);y+=27;
+ u.label(a->forged()?"KINETIKA   /   Part Forge":defs[a->k].tip,x,y,15,muted,0,219);y+=27;
  u.label(str(a->mass())+" кг",x,y,14);u.label("Шаг "+str(grid,grid>.05?1:3)+" м",x+220,y,14,muted,1);y+=30;
  u.ln(x,y,x+220,y,lineC);y+=14;
  auto edit=[&](){if(!placing)checkpoint();};
@@ -322,9 +364,11 @@ void Editor::inspector(UI& u,Renderer& r,float x,float y){
     if(u.button(x+18+(s==1)*76,y,25,27,s>0?"+":"-",false,16)){edit();a->p[i]+=s*grid;keepAbove(*a);}
     if(u.button(x+128+(s==1)*67,y,25,27,s>0?"+":"-",false,16)){
      edit();
-     float base=defs[a->k].size[i];
+     float base=a->baseSize()[i];
      float delta=dimensionsMetres&&base>0?.1f/base:.1f;
      a->scale[i]=clamp(a->scale[i]+delta*s,.3f,4.f);
+     if(a->k==GeneratedTube&&!a->validTubeWall())
+      a->tubeWall=min(a->tubeWall,.5f*(min(a->size().x(),a->size().y())-.0021f));
      if(isWheel(a->k))a->scale=ONE*a->scale[i];keepAbove(*a);
     }
    }
@@ -364,12 +408,28 @@ void Editor::inspector(UI& u,Renderer& r,float x,float y){
   else{auto it=find(groups.begin(),groups.end(),a->parent);edit();a->parent=groups[(it-groups.begin()+1)%groups.size()];}
  }
  y+=36;
+ if(a->forged()){
+  if(u.button(x,y,220,32,"Изменить в Part Forge",true,15)){
+   forge.start(a->id,&a->forge);menu=12;u.click=false;
+  }
+  y+=35;
+ }else{
  const char* materials[]={"Штатный","Сталь","Алюминий","Резина","Стекло","Свой"};
  if(u.button(x,y,a->material==5&&!placing?150:220,28,Str("Материал   /   ")+materials[a->material]+"  >",false,14)){
   edit();a->material=(a->material+1)%6;
  }
  if(a->material==5&&!placing&&u.button(x+155,y,65,28,"Правка",false,13))menu=4;
  y+=34;
+ if(a->k==GeneratedComposite&&u.button(x,y,220,30,"Изменить форму",false,14)){
+  compositeHistory={};
+  partLibrary.reset();
+  compositeDraft.clear();
+  Procedural::eachBox(*a,[&](const PartBox& box){compositeDraft.push_back(box);});
+  compositeMaterial=a->material==5?a->custom:MaterialProfile{};
+  if(a->material>=1&&a->material<=4)compositeMaterial=CompositeTools::materialPreset(a->material);
+  compositeSelection=0;editComposite=a->id;menu=13;
+ }
+ }
  if(booster(a->k)){
   if(u.button(x,y,220,30,"Тяга   /   "+str(gain(a->mode)*rating(a->k)*.001f,2)+" кН   >",false,14)){edit();a->mode=(a->mode+1)%4;}
  }
@@ -397,7 +457,8 @@ void Editor::dialog(UI& u){
  if(menu==9){scenarioPanel(u);return;}
  if(menu==10){watercraftPanel(u);return;}
  if(menu==11){transportPanel(u);return;}
- if(menu==12){generatorPanel(u);return;}
+ if(menu==12){forgePanel(u);return;}
+ if(menu==13){compositePanel(u);return;}
  u.lock=false;u.rect(0,0,u.w,u.h,rgb(0x040608,182));
  float w=menu==1?1029:784,h=menu==1?597:652,x=(u.w-w)/2,y=(u.h-h)/2;
  u.card(x,y,w,h);
@@ -451,7 +512,13 @@ void Editor::dialog(UI& u){
 }
 #include "logic_editor.inl"
 #include "material_editor.inl"
-#include "generator_panel.inl"
+#include "part_preview.inl"
+#include "forge_view.inl"
+#include "forge_shelf.inl"
+#include "forge_code.inl"
+#include "forge_panel.inl"
+#include "part_library_panel.inl"
+#include "composite_panel.inl"
 #include "power_editor.inl"
 #include "scenario_editor.inl"
 #include "transport_editor.inl"
@@ -475,12 +542,12 @@ bool Editor::draw(UI& u,Renderer& r){
  float x=15,y=78;
  u.card(x,y,242,u.h-y-64);
  u.label("Детали",x+14,y+13,21);
- if(u.button(x+102,y+9,128,32,"Генератор",false,14)){menu=12;u.click=false;}
+ if(u.button(x+102,y+9,128,32,"Part Forge",true,15)){forge.start();partLibrary.confirm=0;menu=12;u.click=false;}
  const char* tabs[]={"Шасси","Привод","Узлы","Полёт","Кузов","Новое"};
  for(int i=0;i<3;i++)if(u.button(x+12+i*74,y+51,69,32,tabs[i],i==tab,14)){tab=i;scroll=0;}
  for(int i=3;i<6;i++)if(u.button(x+12+(i-3)*74,y+88,69,31,tabs[i],i==tab,14)){tab=i;scroll=0;}
  y+=132;
- vector<int> ids;for(int k=0;k<Count;k++)if(defs[k].tab==tab||(tab==5&&k>=Mono))ids.push_back(k);
+ vector<int> ids;for(int k=0;k<Count;k++)if(!generatedPart(k)&&(defs[k].tab==tab||(tab==5&&k>=Mono)))ids.push_back(k);
  if(tab==5)std::rotate(ids.begin(),find(ids.begin(),ids.end(),DriftFrame),ids.end());
  float bottom=u.h-113,step=105;
  float maxScroll=max(0.f,float((ids.size()+1)/2)*step-(bottom-y));

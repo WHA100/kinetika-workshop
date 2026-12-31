@@ -3,6 +3,7 @@
 #include "logic.hpp"
 #include "electrical.hpp"
 #include "thermal.hpp"
+#include "procedural_parts.hpp"
 #include "fluids.hpp"
 #include "hydraulics.hpp"
 #include "pneumatics.hpp"
@@ -18,7 +19,7 @@
 #include "climate.hpp"
 #include "tearing.hpp"
 struct Controls {float gas=0,turn=0,brake=0,slew=0,tilt=0,lift=0,fly=0,boost=0,pitch=0,roll=0,down=0,hand=0;};
-struct Link {int core=0;bool retired=false;V focusOffset=O;btJointFeedback feedback{};Chassis::Hit hit;float strainWork=0;bool torn=false;V velocity=O,omega=O;int parent=0,axles=0;float frontLine=0,fore=500,rear=-500;T previous=pos(),display=pos();Body* body=nullptr;btCompoundShape* shape=nullptr;V com=O;float mass=0;bool dumpBed=false;btTypedConstraint* motor=nullptr;};
+struct Link {int core=0;bool retired=false;V focusOffset=O;btJointFeedback feedback{};Chassis::Hit hit;float strainWork=0;bool torn=false;V velocity=O,omega=O;int parent=0,axles=0;float frontLine=0,fore=500,rear=-500;T previous=pos(),display=pos();Body* body=nullptr;btCompoundShape* shape=nullptr;V com=O;float mass=0;bool dumpBed=false,profileInertia=false;btTypedConstraint* motor=nullptr;};
 struct Wheel {V offset=O;V patch=O;float slip=0;bool bottomed=false;float camber=0,toe=0;float turn=0,spin=0,travel=0,load=0;};
 inline float suspensionLoad(float springRate,float travel,float normalSpeed,float massPerWheel,
                             float damper,float stiffnessScale,float dampingScale){
@@ -94,6 +95,9 @@ struct Simulation {
  HydraulicNetwork hydraulics;
  PneumaticNetwork pneumatics;
  map<int,float> motorTemperature; // Celsius for enabled systems simulations
+ bool marineHull=false;
+ vector<int> marineParts;
+ float wetVolume=0,propellerThrust=0,waterDepth=0,immersion=0;
  float ballastLitres=0,floodFraction=0,waterPowerKW=0,gasLoss=0;
  // This plan is immutable for one run. Cache installed counts independently
  // of wear. Only working parts contribute power and forces.
@@ -196,6 +200,20 @@ struct Simulation {
  template<class S,class... A> S* make(A... args){
   S* s=new S(args...);shapes.emplace_back(s);return s;
  }
+ V sectionInertia(int group,const Link& link)const{
+  V moment=O;
+  for(const Part& part:plan.parts)if(part.group()==group&&part.k!=Cushion&&!broken.count(part.id)){
+   float mass=part.mass();
+   V local=Procedural::localInertia(part,mass);
+   V offset=part.massCenter()-link.com;
+   btMatrix3x3 rotation(part.q);
+   for(int axis=0;axis<3;++axis){
+    const V& row=rotation[axis];
+    moment[axis]+=local.dot(row*row)+mass*(offset.length2()-offset[axis]*offset[axis]);
+   }
+  }
+  return moment;
+ }
  Body* create(btCollisionShape* s,float kg,T t,int cat=1,bool nodeWalls=false){
   V inertia=O;if(kg)s->calculateLocalInertia(kg,inertia);
   auto b=new Body(kg,nullptr,s,inertia);bodies.emplace_back(b);
@@ -255,7 +273,12 @@ struct Simulation {
  }
  Simulation(const Plan& source,bool withRange=false,Simulation* host=nullptr,T placement=pos(),int site=0,const V* spawnOverride=nullptr):
   space(host?host->space:make_shared<Space>()),plan(source){
-  if(!host){props=rangeProps(source.zone);space->climate.towers=source.zone==8||source.zone==9;space->waterEnabled=space->climate.towers;}
+  marineHull=Forge::configureWater(plan);
+  if(marineHull){
+   for(auto& p:plan.parts)if(p.forged()&&!p.group()&&p.forge.module>=5)marineParts.push_back(p.id);
+   if(!host&&!site&&!spawnOverride&&!withRange)plan.zone=8;
+  }
+  if(!host){props=rangeProps(plan.zone);space->climate.towers=plan.zone==8||plan.zone==9;space->waterEnabled=space->climate.towers;}
   for(const auto& part:plan.parts){++installed[part.k];equipment[part.k].push_back(part.id);}
   if(plan.design==22)steeringMode=1;
   logic.build(plan.logic,plan);
@@ -346,6 +369,7 @@ struct Simulation {
   burn=reserve=12.f*count(Rocket)+20.f*count(BoostTank)+5.f*count(Bell)+24.f*count(Stage);
   start=site?Heights::spawn(site):spawnPoint(plan.zone);
   if(plan.maglev&&!host)start=V(820,1.4f,-160);
+  if(plan.watercraft.mode==2&&!host&&!site&&!withRange&&space->waterEnabled)start=V(570,5.9f,-332.5f);
   if(spawnOverride&&!host)start=*spawnOverride;
   bool anchor=count(Anchor)&&site!=21;
   if(host&&anchor){
@@ -359,7 +383,7 @@ struct Simulation {
    if(absorber(a.k))absorbers.push_back(a.id);
    auto& l=links[a.group()];
    if(primaryShell(a.k)&&(!l.core||a.mass()>plan.find(l.core)->mass()))l.core=a.id;
-   if(a.k!=Cushion){l.mass+=a.mass();l.com+=a.p*a.mass();}
+   if(a.k!=Cushion){l.mass+=a.mass();l.com+=a.massCenter()*a.mass();l.profileInertia|=generatedSection(a.k)||Procedural::compoundProfile(a.k);}
    if(a.group()!=targetGroup)bottom=min(bottom,a.p.y()-a.extent().y());
    if(isWheel(a.k)){wheels[a.id]={};l.frontLine+=a.p.z();l.axles++;driveCount+=drive(a);
     l.fore=min(l.fore,a.p.z());l.rear=max(l.rear,a.p.z());}
@@ -382,11 +406,39 @@ struct Simulation {
      for(int s:{-1,1})wall({s*1.245f,0,0},{.14,1.43,4.21});
      continue;
     }
-    V d=a.size()*.495f;
-    if(isWheel(a.k)&&!a.detached)d*=V(.87,.64,.85);
-    if(a.k==Cage)d*=V(.94,1,.92);
-    auto sh=make<btBoxShape>(d);sh->setMargin(.008);
-    sh->setUserIndex(a.id);child[a.id]=sh;g.shape->addChildShape(pos(a.p-g.com,a.q),sh);
+    btCollisionShape* shape;
+    if(a.forged()){
+     auto* compound=make<btCompoundShape>();
+     for(const auto& points:a.forgeGeometry->hulls){
+      auto* hull=make<btConvexHullShape>();
+      for(V point:points)hull->addPoint(point*a.scale,false);
+      hull->setMargin(.00005f);hull->recalcLocalAabb();hull->setUserIndex(a.id);
+      compound->addChildShape(pos(),hull);
+     }
+     shape=compound;
+    }else if(Procedural::compoundProfile(a.k)){
+     auto* compound=make<btCompoundShape>();
+     Procedural::eachBox(a,[&](const PartBox& section){
+      auto* box=make<btBoxShape>(section.size*.5f);
+      box->setMargin(min(.001f,section.size[section.size.minAxis()]*.25f));
+      box->setUserIndex(a.id);
+      compound->addChildShape(pos(section.center),box);
+     });
+     shape=compound;
+    }else if(generatedSection(a.k)){
+     auto* hull=make<btConvexHullShape>();
+     for(V point:Procedural::sectionHull(a,SoftBody::NZ))hull->addPoint(point,false);
+     hull->setMargin(.002f);hull->recalcLocalAabb();
+     shape=hull;
+    }else{
+     V d=a.size()*.495f;
+     if(isWheel(a.k)&&!a.detached)d*=V(.87,.64,.85);
+     if(a.k==Cage)d*=V(.94,1,.92);
+     auto* box=make<btBoxShape>(d);box->setMargin(.008);
+     shape=box;
+    }
+    shape->setUserIndex(a.id);child[a.id]=shape;
+    g.shape->addChildShape(pos(a.p-g.com,a.q),shape);
    }
    if(!g.mass)g.shape->addChildShape(pos(),make<btEmptyShape>());
    if(id==targetGroup){
@@ -394,9 +446,27 @@ struct Simulation {
     g.body=create(g.shape,g.mass,stand*pos(g.com),targetCategory);
     g.body->setActivationState(DISABLE_DEACTIVATION);
    }else g.body=create(g.shape,id==0&&anchor?0:g.mass,pos(g.com+offset),2,frames.at(id).enabled);
+   if(g.profileInertia&&g.mass>0&&!g.body->isStaticObject()){
+    g.body->setMassProps(g.mass,sectionInertia(id,g));
+    g.body->updateInertiaTensor();
+   }
    if(count(Skid))g.body->setFriction(.18);
+   if(g.profileInertia&&g.mass>0){
+    float massWithFriction=0,frictionMass=0;
+    for(const auto& part:plan.parts)if(part.group()==id&&part.k==GeneratedComposite&&part.material==5){
+     massWithFriction+=part.mass();
+     frictionMass+=part.mass()*part.custom.friction;
+    }
+    if(massWithFriction>0)
+     g.body->setFriction(((g.mass-massWithFriction)*g.body->getFriction()+frictionMass)/g.mass);
+   }
   }
-  for(auto& m:engines)if(count(m.kind))drives.push_back({&m});
+  for(auto& m:engines)if(count(m.kind))drives.push_back({m});
+  for(auto& part:plan.parts)if(part.forged()){
+   if(auto m=motor(part))drives.push_back({*m});
+   if(part.forge.module==2)forgeGears.push_back(part.id);
+   if(part.forge.module==3)forgeSprings.push_back(part.id);
+  }
   for(auto& a:plan.parts)if(joint(a.k)&&!a.detached){
    auto& b=links[a.id];auto& u=links[a.parent];
    V pa=a.p-u.com,pb=a.p-b.com;
@@ -473,7 +543,7 @@ struct Simulation {
   float unit=g.mass/max(1,g.axles);
   float stiffness=unit*(a.k==RailWheel?246.f:a.k==TruckTire?224.f:count(IonFrame)?322.f:count(Mono)?206.f:count(RodFrame)?188.f:126.f+min(4.f,available(Spring))*14.f);
   w.travel=clamp(r+.23f-(from-hit.m_hitPointWorld).length(),-stroke,stroke);
-  w.load=suspensionLoad(stiffness,w.travel,vel.dot(up),unit,
+  w.load=suspensionLoad(stiffness*moduleScale(forgeSprings),w.travel,vel.dot(up),unit,
                         a.k==TruckTire||a.k==RailWheel?24.f:18.f,
                         plan.constants.stiffness,plan.constants.damping);
   // An overloaded strut transfers energy at its own wheel. Using only
@@ -579,7 +649,7 @@ struct Simulation {
   T t=pose(p,visual);
   if(broken.count(p.id))return t;
   if(rotorLift(p.k)||p.k==TailRotor)t*=pos(O,Q(Y,rotorPhase[p.id]));
-  if(eProp(p.k))t*=pos(O,Q(Z,rotorPhase[p.id]));
+  if(eProp(p.k)||(p.forged()&&p.forge.module==7))t*=pos(O,Q(Z,rotorPhase[p.id]));
   if(p.k==Flaps)t=t*pos(-Z*.185f,Q(X,flapAngle))*pos(Z*.185f);
   if(p.k==Airbrake&&braking)t=t*pos(-Z*.32f,Q(X,-1.23f))*pos(Z*.32f);
   return t;
@@ -698,6 +768,7 @@ struct Simulation {
    // A carrier's bounding box includes empty cabin space.
    float displaced=volume*sub*(b->getUserIndex2()<0?.32f:.60f);
    if(auto* s=owner(b);s&&s->plan.watercraft.mode&&s->links.count(0)&&s->links.at(0).body==b){
+    if(s->marineHull)continue; // its per-hull buoyancy was already applied
     displaced=s->plan.watercraft.displacement*sub*(1-s->floodFraction);
    }
    float buoyancy=min(1000.f*space->gravity*displaced,mass*space->gravity*3.f);
@@ -718,7 +789,10 @@ struct Simulation {
    if(!s->asleep)s->readContacts(dt);
   }
   for(auto* s:world.residents)if(!s->asleep)s->endStep(dt);
+  for(auto* s:world.residents)if(!s->asleep)s->projectPieces();
  }
+ #include "projection.inl"
+ #include "forge_water.inl"
  V beforeCenter=O;
  void beginStep(Controls c,float dt){
   if(bench.running){if(!bench.samples)tow();c={};}
@@ -752,7 +826,8 @@ struct Simulation {
     }
    }
   }
-  if(plan.watercraft.mode){
+  if(marineHull)marineStep(c,dt);
+  else if(plan.watercraft.mode){
    V center=b->getCenterOfMassPosition();
    bool wet=WorldPhysics::pool(center)&&center.y()<WorldPhysics::waterHeight(center,space->climate.time)+1;
    if(plan.watercraft.mode==2&&wet&&power()>0){
@@ -782,7 +857,7 @@ struct Simulation {
   }
   if(electrical.enabled)electrical.begin(dt,[this](int id){
    const Part* p=plan.find(id);
-   const Motor* m=p?motor(p->k):nullptr;
+   auto m=p?motor(*p):nullopt;
    return p&&!broken.count(id)&&connected(p->group())&&condition(id)>.01f&&
     (!fluids.enabled||!m||!m->cylinders||fluids.available(id,0)>0);
   },litres>0);
@@ -845,8 +920,8 @@ struct Simulation {
   for(auto& a:plan.parts)if(a.k==Ram&&!broken.count(a.id)&&connected(a.id)&&abs(c.lift)>.01f)activeRams++;
   if(hydraulics.enabled){
    float shaft=0;
-   if(const Part* p=plan.find(hydraulics.pump))if(const Motor* m=motor(p->k))
-    shaft=supplied(*m)/max(1,count(p->k));
+   if(const Part* p=plan.find(hydraulics.pump))if(auto m=motor(*p))
+    shaft=supplied(*m)/(m->forgeId?1:max(1,count(p->k)));
    hydraulics.step(dt,shaft,activeRams,plan,[this](int id){
     const Part* p=plan.find(id);
     return p&&connected(p->group())?condition(id):0.f;
@@ -854,8 +929,8 @@ struct Simulation {
   }
   if(pneumatics.enabled){
    float shaft=0;
-   if(const Part* p=plan.find(pneumatics.compressor))if(const Motor* m=motor(p->k))
-    shaft=supplied(*m)/max(1,count(p->k));
+   if(const Part* p=plan.find(pneumatics.compressor))if(auto m=motor(*p))
+    shaft=supplied(*m)/(m->forgeId?1:max(1,count(p->k)));
    pneumatics.step(dt,shaft,activeRams,plan,[this](int id){
     const Part* p=plan.find(id);
     return p&&connected(p->group())?condition(id):0.f;
@@ -919,8 +994,8 @@ struct Simulation {
    float electricUsed=kw>0?used*electricKW/kw:0;
    float mechanicalKW=max(0.f,used-electricUsed);
    float combustionRating=0;
-   for(auto& d:drives)if(d.spec->cylinders)combustionRating+=d.spec->kw;
-   for(auto& part:plan.parts)if(const Motor* m=motor(part.k)){
+   for(auto& d:drives)if(d.spec.cylinders)combustionRating+=d.spec.kw;
+   for(auto& part:plan.parts)if(auto m=motor(part)){
     float waste=0;
     if(m->cylinders){
      float shaft=combustionRating>0?mechanicalKW*m->kw/combustionRating:0;
@@ -948,9 +1023,9 @@ struct Simulation {
   }
   if(fluids.enabled){
    float requested=max(0.f,fuelBefore-litres),rating=0;
-   for(auto& p:plan.parts)if(const Motor* m=motor(p.k))
+   for(auto& p:plan.parts)if(auto m=motor(p))
     if(m->cylinders&&fluids.available(p.id,0)>0)rating+=m->kw;
-   if(rating>0)for(auto& p:plan.parts)if(const Motor* m=motor(p.k))
+   if(rating>0)for(auto& p:plan.parts)if(auto m=motor(p))
     if(m->cylinders)fluids.takeFuel(p.id,requested*m->kw/rating);
    litres=fluids.fuelTotal();
   }

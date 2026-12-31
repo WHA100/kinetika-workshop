@@ -1,0 +1,7 @@
+part "Крыло Касатка" {
+  material aluminum
+  geometry {
+    block(width: 2100, height: 76, length: 635, hollow: true, wall: 4)
+  }
+  module wing tune 146
+}

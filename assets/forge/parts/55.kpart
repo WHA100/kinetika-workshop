@@ -1,0 +1,7 @@
+part "Спираль V10" {
+  material aluminum
+  geometry {
+    engine(cylinders: 10, layout: V, bore: 122, stroke: 84,
+           compression: 13.5, rpm: 9500, boost: 2.2)
+  }
+}

@@ -1,0 +1,6 @@
+part "Диффузор Факел" {
+  material aluminum
+  geometry {
+    loft(width: 280, height: 280, length: 760, hollow: true, wall: 4)
+  }
+}

@@ -1,0 +1,6 @@
+part "Piston_86" {
+  material aluminum
+  geometry {
+    piston(width: 86, height: 86, length: 55)
+  }
+}

@@ -1,0 +1,7 @@
+part "Искра V4" {
+  material aluminum
+  geometry {
+    engine(cylinders: 4, layout: V, bore: 79, stroke: 67,
+           compression: 13.3, rpm: 11700, boost: 0.75)
+  }
+}

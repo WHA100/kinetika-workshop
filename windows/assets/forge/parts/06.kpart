@@ -1,0 +1,7 @@
+part "Каскад I5" {
+  material aluminum
+  geometry {
+    engine(cylinders: 5, layout: inline, bore: 85, stroke: 90,
+           compression: 10.3, rpm: 7900, boost: 1.66)
+  }
+}

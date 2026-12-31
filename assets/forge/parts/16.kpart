@@ -1,0 +1,7 @@
+part "Лавина B12" {
+  material aluminum
+  geometry {
+    engine(cylinders: 12, layout: boxer, bore: 99, stroke: 88,
+           compression: 11, rpm: 8600, boost: 1.56)
+  }
+}

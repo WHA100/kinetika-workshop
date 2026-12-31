@@ -1,0 +1,6 @@
+part "Капот-призма" {
+  material polymer
+  geometry {
+    extrude(width: 1050, height: 275, length: 960, wall: 14)
+  }
+}

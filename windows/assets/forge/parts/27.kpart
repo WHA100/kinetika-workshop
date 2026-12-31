@@ -1,0 +1,6 @@
+part "Гребёнка 12" {
+  material aluminum
+  geometry {
+    array(width: 640, height: 145, length: 650, wall: 6, count: 12)
+  }
+}

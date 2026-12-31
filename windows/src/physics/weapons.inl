@@ -55,7 +55,7 @@ bool surfaceTrace(Part& a,V p,V dir,Contact& result){
  }
  float best=result.distance;
  V raw=O,n=Y;
- if(geometry&&geometry[a.k].vertices){
+ if(!Procedural::compoundProfile(a.k)&&geometry&&geometry[a.k].vertices){
   const auto& m=geometry[a.k];
   bool bend=skin.deflection>.00045f;
   for(int j=0;j<m.vertexCount*3;j+=9){

@@ -1,0 +1,10 @@
+part "Винт 820" {
+ material aluminum
+ geometry {
+  cylinder width 175 height 175 length 190 wall 8 hollow 0 count 6
+  union block axis Z offset 0 0 0 width 820 height 78 length 43
+  union block axis Z offset 0 0 0 width 78 height 820 length 43
+ }
+ module 7 tune 100
+ motor cylinders 8 layout 0 bore 86 stroke 86 compression10 100 rpm 7000 boost100 0
+}

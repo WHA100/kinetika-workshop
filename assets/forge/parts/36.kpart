@@ -1,0 +1,7 @@
+part "Стойка бархан" {
+  material aluminum
+  geometry {
+    cylinder(width: 134, height: 134, length: 670, hollow: true, wall: 8)
+  }
+  module spring tune 88
+}

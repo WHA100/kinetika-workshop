@@ -117,9 +117,13 @@ struct Play {
   tracks.clear();previousPatch.clear();clearMap();review=CrashReview{};
   scenarioTime=scenarioDistance=scenarioCargo=0;
   scenarioResult=Scenarios::Scenario::Result::Running;
-  V scenarioStart=site?Heights::spawn(site):spawnPoint(plan.zone);
-  scenarioStart+=V(scenario.startX,scenario.startY,scenario.startZ);
-  sim=make_unique<Simulation>(plan,true,nullptr,pos(),site,scenario.enabled&&!test?&scenarioStart:nullptr);
+  Plan water;
+  const bool dive=!test&&!site&&!scenario.enabled&&(plan.watercraft.mode==2||
+      any_of(plan.parts.begin(),plan.parts.end(),[](auto& p){return p.forged()&&p.forge.module==5;}));
+  if(dive){water=plan;Forge::configureWater(water);water.zone=8;}
+  V scenarioStart=dive?V(570,5.9f,-332.5f):site?Heights::spawn(site):spawnPoint(plan.zone);
+  if(!dive)scenarioStart+=V(scenario.startX,scenario.startY,scenario.startZ);
+  sim=make_unique<Simulation>(dive?water:plan,true,nullptr,pos(),site,(scenario.enabled&&!test)||dive?&scenarioStart:nullptr);
   scenarioOrigin=sim->origin();
   if(!test)sim->space->climate=settings;
   if(scenario.enabled&&!test)sim->space->climate.state=scenario.seed;
@@ -133,6 +137,7 @@ struct Play {
   if(plan.count(MainRotor))arm=plan.count(Condor)?15.8f:12.9f;
   if(plan.count(Bore))arm=plan.design==31?8.7f:10.4f;
   if(plan.count(Bell))arm=13.7f;
+  if(dive)arm=10.4f;
   sim->hover=site!=21&&plan.count(Gyro)&&plan.vertical();
   if(site==21){tilt=.40f;arm=max(arm,9.f);sim->assist=false;}
  }
@@ -183,6 +188,13 @@ struct Play {
     eye=sight*V(0,.153f,.01f);aim=eye+sight.getBasis()*-Z;up=sight.getBasis()*Y;fov=kit.aiming?24:49;
    }else if(inside){
     eye=t*V(0,.39,sim->count(Bell)?-.948f:.025f);aim=eye+t.getBasis()*direction();up=t.getBasis()*Y;fov=76;
+    if(sim->plan.watercraft.mode==2){
+     // Hulls are opaque. The forward camera belongs on the bow.
+     float nose=0;
+     for(auto& p:sim->plan.parts)nose=min(nose,p.p.z()-p.extent().z());
+     eye=sim->visualBase()*V(0,sim->plan.center().y(),nose-.15f);
+     aim=eye+sim->visualBase().getBasis()*direction();
+    }
     if(sim->count(IonFrame)){
      eye=t*V(-.067,.321,-.024);aim=eye+t.getBasis()*quatRotate(Q(X,-.245f),direction());
     }
@@ -218,6 +230,27 @@ struct Play {
     }
     float pitch=clamp((sim->count(Bell)?.147f:sim->count(TruckFrame)?.41f:.318f)+tilt,-.08f,1.47f);
     eye=aim+V(sinf(heading+look+offset)*cosf(pitch),sinf(pitch),cosf(heading+look+offset)*cosf(pitch))*arm;
+    if(sim->plan.watercraft.mode==2&&WorldPhysics::deepPool(sim->origin())){
+     aim=sim->visualBase()*sim->plan.center();
+     float angle=heading+look+.74f;
+     float level=7.1f; // Use mean water height to avoid following the short waves.
+     float view=clamp(.24f+tilt,-.45f,1.18f);
+     V delta=V(sinf(angle)*cosf(view),sinf(view),cosf(angle)*cosf(view))*arm;
+     // Keep the chase camera in the basin when submerged, even near a wall.
+     if(aim.y()<level+.35f){
+      float a=angle;
+      for(int j=0;j<16;++j){
+       V test=aim+delta;
+       if(test.x()>551&&test.x()<589&&test.z()>-364&&test.z()<-326)break;
+       a+=PI/8;
+       delta=V(sinf(a)*cosf(view),sinf(view),cosf(a)*cosf(view))*arm;
+      }
+     }
+     eye=aim+delta;
+     float dive=sat((level-aim.y()-.72f)/.92f);
+     float blend=dive*dive*(3-2*dive)*sat((.45f-tilt)/.23f);
+     eye.setY(eye.y()+blend*(min(eye.y(),level-.42f)-eye.y()));
+    }
     float ceiling=sim->space->lift.deck?Heights::ceiling(aim):10000;
     if(ceiling<1000)eye.setY(min(eye.y(),ceiling-.67f));
     eye.setY(max(.46f,eye.y()));fov=53+min(11.f,abs(sim->speed)*.36f);
@@ -472,13 +505,30 @@ struct Play {
    u.label("До цели  "+str(remaining,1)+" м    "+str(scenarioTime,1)+" с",34,yy+32,15,ink);
    u.label("Доставлено  "+str(scenarioCargo,0)+" / "+str(scenario.cargoKg,0)+" кг",34,yy+52,14,muted);
   }
+  bool sub=seat&&sim->plan.watercraft.mode==2;
   u.card(19,18,292,60);u.dot(40,47,5,paused?accent:lime);
-  u.label(reviewing?(review.playing?"ПОВТОР    ×0,25":"ПОВТОР    /    ПАУЗА"):paused?"ПАУЗА":slow?"Время   /   ×0,22":zones[sim->plan.zone],56,28,14,lime);
-  u.label(seat?(inside?"В кабине":"Внешняя камера"):"Пешком",56,47,17);
+  u.label(reviewing?(review.playing?"ПОВТОР    ×0,25":"ПОВТОР    /    ПАУЗА"):paused?"ПАУЗА":slow?"Время   /   ×0,22":sub?"Бассейн   /   7,1 м":zones[sim->plan.zone],56,28,14,lime);
+  u.label(seat?(inside?(sub?"Носовая камера":"В кабине"):"Внешняя камера"):"Пешком",56,47,17);
   u.label("H   ?",275,40,14,muted,.5);
   u.card(u.w-251,18,232,60);u.label("Tab   В мастерскую",u.w-230,28,16);
   u.label(seat?"R   Сброс     P   Пауза     B   Время":"Shift + R   Сброс     P   Пауза",u.w-230,50,13,muted);
   if(!sim->stress&&!sim->bench.running&&!sim->bench.done)windHUD(u);
+  if(sub&&!sim->stress){
+   bool wet=WorldPhysics::pool(sim->origin());
+   auto cap=sim->plan.watercraft.ballast;
+   float fraction=sat(sim->ballastLitres/max(1.f,cap));
+   u.card(19,87,292,155);
+   u.label(wet?"Глубина":"Вне воды",36,100,16,muted);
+   u.label(str(max(0.f,sim->waterDepth),2)+" м",292,96,23,lime,1);
+   u.label("Балласт",36,130,15,ink);
+   u.label(str(sim->ballastLitres,0)+" / "+str(cap,0)+" л",292,130,15,ink,1,160);
+   u.rect(36,154,256,5,lineC,2);if(fraction>0)u.rect(36,154,256*fraction,5,lime,2);
+   u.label("Винт",36,173,15,muted);
+   u.label(str(sim->propellerThrust*.001f,2)+" кН",292,173,16,ink,1);
+   float vy=sim->links[0].body->getLinearVelocity().y();
+   u.label(vy<-.03f?"Погружение":vy>.03f?"Всплытие":"По вертикали",36,202,15,muted);
+   u.label(str(abs(vy),2)+" м/с",292,202,16,ink,1);
+  }
   if(seat&&!sim->motorTemperature.empty()&&!sim->stress&&!sim->bench.running){
    float hottest=-1000;int id=0;
    for(auto& entry:sim->motorTemperature)if(entry.second>hottest){hottest=entry.second;id=entry.first;}
@@ -661,7 +711,7 @@ struct Play {
    u.label(bell?(sim->links[0].body->getLinearVelocity().y()<0?"↓":"↑"):sim->speed<-.25?Str("R"):sim->cylinders?"D"+num(sim->gear):Str("D"),x+217,y+18,25,accent,.5);
    u.rect(x+19,y+70,218,5,lineC,2);u.rect(x+19,y+70,218*sat(bell?sim->burn/max(1.f,sim->reserve):sim->rpm/sim->limit),5,accent,2);
    u.label(bell?"РД   "+str(sim->liftForce*.001f,1)+" кН":str(sim->rpm,0)+" об/мин",x+19,y+87,15);
-   u.label(bell?str(max(0.f,sim->origin().y()),0)+" м":(sim->primary<0?Str(""):Str(motor(sim->primary)->name)+"   ")+num(int(sim->power()))+" кВт",x+234,y+87,15,ink,1,112);
+   u.label(bell?str(max(0.f,sim->origin().y()),0)+" м":(sim->primary<0?Str(""):(sim->primary==GeneratedComposite?Str("KPF"):Str(motor(sim->primary)->name))+"   ")+num(int(sim->power()))+" кВт",x+234,y+87,15,ink,1,112);
    u.label(bell?"Топливо   "+str(sim->burn*100/max(1.f,sim->reserve),0)+"%":sim->fullTank?str(sim->litres,2)+" л":str(sim->energy,2)+" кВт·ч",x+19,y+107,14,lime);
    u.label("Обломков   "+num(sim->pieceCount()),x+234,y+107,14,!sim->pieceCount()?muted:accent,1);
   }else{
@@ -671,7 +721,8 @@ struct Play {
     u.label(Str("E   Сесть    /    ")+titles[closestSeat->plan.design],u.w/2,u.h*.63+11,17,ink,.5,278);
    }
   }
-  heightHUD(u);weaponHUD(u);
+  if(!sub)heightHUD(u);
+  weaponHUD(u);
   if(reviewing){
    const auto& f=review.frames.at(review.cursor);
    float y=u.h-115;
@@ -689,6 +740,11 @@ struct Play {
    return;
   }
   u.card(19,u.h-91,464,72);
+  if(sub){
+   u.label("X   Погружение     U   Всплытие     I / K   Нос вверх / вниз",36,u.h-78,15,ink,0,431);
+   u.label("W / S   Ход     A / D   Курс     C   Камера     R   Заново",36,u.h-53,15,muted,0,431);
+   return;
+  }
   u.label(seat&&sim->count(MainRotor)?"F / X   Вверх и вниз      WASD   Полёт      E   Выйти":seat&&(sim->count(Swift)||sim->count(Skylance))?"W   Разгон      A / D   Курс      C   Камера      E   Выйти":seat&&bell?"Shift   Взлёт      F   Висеть      X   Снижаться      C   Камера":seat&&sim->drift()?"WASD   Ехать      Пробел   Ручник      C   Камера      E   Выйти":seat?"WASD   Ехать      Пробел   Тормоз      C   Камера      E   Выйти":"WASD   Идти      Shift   Бежать      Пробел   Прыжок",36,u.h-78,15);
   u.label(paused?".    Шаг 1/120 с       Мышь    Осмотр       P    Продолжить":!seat?"ЛКМ   Огонь      ПКМ   Прицел      R   Перезарядка      E   Сесть":sim->drift()?"9   Паркинг      0   Дрифт-парк      F3   Высотные трассы":sim->count(Bore)?"J / L   Башня     I / K   Ствол     ЛКМ   Огонь     ПКМ   Прицел":sim->count(Swift)||sim->count(Skylance)?"Стрелки   Тангаж и крен      Пробел   Тормоз      V   Гироскоп":bell?"Стрелки   Наклон      A / D   Курс      V   Гироскоп":sim->count(Hitch)?"G   Руление      N   Урон      8   Грузовой двор":sim->count(Tipper)?"I / K   Поднять и опустить кузов      G   Руление      B   Время":sim->count(RailWheel)?"W / S   Тяга и реверс      Пробел   Тормоз      7   На рельсы":air?"Стрелки   Тангаж и крен      F / X   Вверх и вниз      V   Гироскоп":rocket?"Shift   Ускоритель      N   Урон      1–0   Смена точки старта":sim->joints.empty()?sim->frame.enabled?"T   Краш-тест      N   Узлы      2   Спринт      3   Краш-центр":"N   Потянуть за узлы      2   Спринт      3   Краш-центр":"J L   Ротор      I K   Наклон      U O   Шток      N   Узлы",36,u.h-53,15,muted,0,431);
  }

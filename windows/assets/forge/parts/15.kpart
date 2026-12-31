@@ -1,0 +1,7 @@
+part "Пульсар V12" {
+  material aluminum
+  geometry {
+    engine(cylinders: 12, layout: V, bore: 97, stroke: 75,
+           compression: 12.4, rpm: 10200, boost: 1.25)
+  }
+}

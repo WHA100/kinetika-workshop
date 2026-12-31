@@ -40,7 +40,8 @@ float flight(const Controls& c,float dt){
    body->applyForce(-normal*(rho*a.size().y()*a.size().z()*.73f*v.dot(normal)*min(v.length(),240.f)*condition(a.id)),rel);
    continue;
   }
-  if(!(booster(k)||wing(k)||k==Canard||k==Flaps||k==Splitter||k==Fin||k==Stabilizer||k==Spoiler||k==Airbrake))continue;
+  bool forgedWing=a.forged()&&a.forge.module==4;
+  if(!(forgedWing||booster(k)||wing(k)||k==Canard||k==Flaps||k==Splitter||k==Fin||k==Stabilizer||k==Spoiler||k==Airbrake))continue;
   Body* body=links[a.group()].body;
   T t=pose(a);V rel=t.getOrigin()-body->getCenterOfMassPosition();
   // The left high wing is a mirrored mesh. Its aerodynamic chord
@@ -93,15 +94,16 @@ float flight(const Controls& c,float dt){
    if(braking)body->applyForce(-(t.getBasis()*local.normalized())*(pressure*1.74f*max(c.hand,c.brake)),rel);
    continue;
   }
-  float incidence=wing(k)?(count(Swift)?.162f:.123f):k==Spoiler?-.151f:k==Splitter?-.115f:0;
+  float incidence=forgedWing?.123f:wing(k)?(count(Swift)?.162f:.123f):k==Spoiler?-.151f:k==Splitter?-.115f:0;
   if(k==Canard)incidence+=.165f*c.pitch;
   if(k==Flaps)incidence+=flapAngle*.62f;
   if(k==Stabilizer)incidence-=.18f*c.pitch;
   if(k==Fin)incidence+=.12f*c.turn;
-  if(wing(k))incidence+=.054f*c.roll*(a.p.x()<0?-1.f:1.f);
+  if(forgedWing||wing(k))incidence+=.054f*c.roll*(a.p.x()<0?-1.f:1.f);
   auto coeff=Aero::coefficients(fwd,vertical,incidence,k==Flaps?flapAngle*.51f:0.f);
   float cl=coeff.cl,cd=coeff.cd;
-  if(wing(k)&&fwd>0){
+  if(forgedWing){float gain=a.forge.tune*.01f;cl*=gain;cd+=.038f*cl*cl;}
+  if((forgedWing||wing(k))&&fwd>0){
    V point=t.getOrigin();
    float span=max(.5f,a.size().x()),range=span*2;
    btCollisionWorld::ClosestRayResultCallback surface(point,point-Y*range);

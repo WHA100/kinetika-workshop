@@ -1,0 +1,7 @@
+part "Крыло Тритон" {
+  material polymer
+  geometry {
+    block(width: 2950, height: 92, length: 740, hollow: true, wall: 4)
+  }
+  module wing tune 247
+}

@@ -1,0 +1,7 @@
+part "Шквал B6" {
+  material aluminum
+  geometry {
+    engine(cylinders: 6, layout: boxer, bore: 101, stroke: 78,
+           compression: 11.4, rpm: 9400, boost: 1.51)
+  }
+}

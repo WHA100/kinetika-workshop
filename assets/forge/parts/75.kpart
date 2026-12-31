@@ -1,0 +1,6 @@
+part "Иллюминатор" {
+  material polymer
+  geometry {
+    revolve(width: 350, height: 350, length: 132, hollow: true, wall: 13)
+  }
+}

@@ -1,0 +1,6 @@
+part "Киль Сапфира" {
+  material steel
+  geometry {
+    block(width: 900, height: 228, length: 2800, wall: 9)
+  }
+}

@@ -1,0 +1,7 @@
+part "Гром V16" {
+  material aluminum
+  geometry {
+    engine(cylinders: 16, layout: V, bore: 111, stroke: 105,
+           compression: 9.8, rpm: 6800, boost: 2.04)
+  }
+}

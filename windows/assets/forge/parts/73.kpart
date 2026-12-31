@@ -1,0 +1,6 @@
+part "Верхний обтекатель" {
+  material polymer
+  geometry {
+    loft(width: 625, height: 625, length: 785, hollow: true, wall: 8)
+  }
+}

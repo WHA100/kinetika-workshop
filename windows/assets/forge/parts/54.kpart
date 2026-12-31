@@ -1,0 +1,7 @@
+part "Дрейф B8" {
+  material aluminum
+  geometry {
+    engine(cylinders: 8, layout: boxer, bore: 114, stroke: 97,
+           compression: 12.8, rpm: 7200, boost: 1.84)
+  }
+}

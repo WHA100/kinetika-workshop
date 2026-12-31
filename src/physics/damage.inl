@@ -4,6 +4,9 @@
 map<int,array<V,SoftBody::N>> lastHull;
 map<int,float> loadDose;
 bool reshape(Part& p,SoftBody& skin){
+ // Keep the constituent contact boxes, including gaps and recesses,
+ // while the mount accumulates damage in the existing structural solver.
+ if(Procedural::compoundProfile(p.k))return false;
  bool loose=broken.count(p.id);
  if(skin.wheel){
   if(!frames.at(p.group()).active||loose)return false;
@@ -32,7 +35,7 @@ bool reshape(Part& p,SoftBody& skin){
   auto hull=shape->getShapeType()==CONVEX_HULL_SHAPE_PROXYTYPE?static_cast<btConvexHullShape*>(shape):make<btConvexHullShape>();
   if(!hull->getNumPoints())for(auto& n:points)hull->addPoint(n,false);
   else copy(points.begin(),points.end(),hull->getUnscaledPoints());
-  hull->setUserIndex(p.id);hull->setMargin(.005f);hull->recalcLocalAabb();
+  hull->setUserIndex(p.id);hull->setMargin(generatedSection(p.k)?.002f:.005f);hull->recalcLocalAabb();
   shape=hull;
   if(loose){
    auto* b=broken.at(p.id);b->setCollisionShape(hull);
@@ -51,7 +54,10 @@ bool reshape(Part& p,SoftBody& skin){
    update(wall.shape,wall.center,points);
   }
  }else{
-  for(auto& n:skin.nodes)points.push_back(n.point()*.988f);
+  if(generatedSection(p.k)){
+   points=Procedural::sectionHull(p,SoftBody::NZ);
+   for(auto& point:points)point+=skin.displacement(point);
+  }else for(auto& n:skin.nodes)points.push_back(n.point()*.988f);
   update(child.at(p.id),O,points);
  }
  return !loose;
@@ -74,16 +80,18 @@ const Part* protection(int group,V point,V n){
 // Do not inject a large artificial impulse where two newly separated
 // convex hulls start inside each other. After the first clear tick,
 // the same pair can collide again, including debris rebounding off a wall.
+bool releasePair(const btCollisionObject* a,const btCollisionObject* b)const{
+ auto fresh=[&](auto body){auto i=released.find(body);return i!=released.end()&&tick-i->second<=2;};
+ return fresh(a)||fresh(b)||overlapAtRelease.count(minmax(a,b));
+}
 bool overlapOnRelease(btPersistentManifold* m){
  if(!m->getNumContacts()||released.empty())return false;
  auto a=m->getBody0(),b=m->getBody1();
  if(!a->getBroadphaseHandle()||!b->getBroadphaseHandle())return false;
  int ga=a->getBroadphaseHandle()->m_collisionFilterGroup,gb=b->getBroadphaseHandle()->m_collisionFilterGroup;
  if(!((ga==64&&(gb&(2|64|targetCategory)))||(gb==64&&(ga&(2|targetCategory)))))return false;
- if(less<const btCollisionObject*>{}(b,a))swap(a,b);
- auto fresh=[&](auto body){auto i=released.find(body);return i!=released.end()&&tick-i->second<=2;};
- auto key=make_pair(a,b);
- if(!fresh(a)&&!fresh(b)&&!overlapAtRelease.count(key))return false;
+ if(!releasePair(a,b))return false;
+ auto key=minmax(a,b);
  overlapAtRelease[key]=tick;
  return true;
 }
@@ -428,7 +436,7 @@ void deformStep(float dt){
    // The centre of mass can move metres after a stage separates. Rebase
    // every surviving collider without changing its world transform.
    V center=O;
-   for(auto& p:plan.parts)if(p.group()==id&&p.k!=Cushion&&!broken.count(p.id))center+=p.p*p.mass();
+   for(auto& p:plan.parts)if(p.group()==id&&p.k!=Cushion&&!broken.count(p.id))center+=p.massCenter()*p.mass();
    center/=g.mass;
    T pose=base(id)*pos(center);
    for(int i=0;i<g.shape->getNumChildShapes();i++){
@@ -442,7 +450,9 @@ void deformStep(float dt){
   g.shape->recalculateLocalAabb();world.updateSingleAabb(g.body);
   if(g.body->getBroadphaseHandle())broad.getOverlappingPairCache()->cleanProxyFromPairs(g.body->getBroadphaseHandle(),&dispatcher);
   if(!g.body->isStaticObject()){
-   V inertia;g.shape->calculateLocalInertia(g.mass,inertia);
+   V inertia;
+   if(g.profileInertia)inertia=sectionInertia(id,g);
+   else g.shape->calculateLocalInertia(g.mass,inertia);
    g.body->setMassProps(g.mass,inertia);g.body->updateInertiaTensor();
   }
  }

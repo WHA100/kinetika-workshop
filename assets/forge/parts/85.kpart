@@ -1,0 +1,6 @@
+part "Киль Кита" {
+  material steel
+  geometry {
+    block(width: 1600, height: 369, length: 2950, wall: 9)
+  }
+}

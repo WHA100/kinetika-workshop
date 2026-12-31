@@ -1,0 +1,7 @@
+part "Кобра B8" {
+  material aluminum
+  geometry {
+    engine(cylinders: 8, layout: boxer, bore: 94, stroke: 83,
+           compression: 11.5, rpm: 9200, boost: 1.04)
+  }
+}

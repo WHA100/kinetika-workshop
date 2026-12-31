@@ -1,0 +1,7 @@
+part "Тайфун I6" {
+  material steel
+  geometry {
+    engine(cylinders: 6, layout: inline, bore: 123, stroke: 128,
+           compression: 16.5, rpm: 4900, boost: 2.17)
+  }
+}

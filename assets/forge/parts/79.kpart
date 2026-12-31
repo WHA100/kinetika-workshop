@@ -1,0 +1,6 @@
+part "Стойка оптики" {
+  material aluminum
+  geometry {
+    cylinder(width: 90, height: 90, length: 1050, hollow: true, wall: 6)
+  }
+}

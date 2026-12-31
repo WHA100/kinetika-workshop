@@ -1,0 +1,10 @@
+# Задача 1. Увеличьте толщину стенок с 5 до 8 мм
+part "Профиль 120" {
+  material aluminum
+  geometry {
+    block(width: 120, height: 80, length: 240,
+          wall: 5, hollow: true)
+    subtract cylinder(axis: X, width: 32, length: 160,
+                      x: 0, y: 0, z: 40)
+  }
+}

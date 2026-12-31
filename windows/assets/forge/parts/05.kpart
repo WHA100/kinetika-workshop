@@ -1,0 +1,7 @@
+part "Поток B4" {
+  material aluminum
+  geometry {
+    engine(cylinders: 4, layout: boxer, bore: 102, stroke: 88,
+           compression: 10.9, rpm: 8300, boost: 1.1)
+  }
+}

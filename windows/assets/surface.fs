@@ -11,6 +11,7 @@ uniform vec3 sun;
 uniform vec3 climate;   // solar intensity, cloud cover, wetness
 uniform vec3 weather;   // clock time, snow, fog
 uniform vec3 headPos, headDir;
+uniform float wake;
 uniform float timeOfRun;
 uniform vec3 advection;
 vec3 ambientSky(){
@@ -85,6 +86,14 @@ vec3 sky(vec3 r){
  s+=vec3(1.,.836,.5)*(.14*pow(g,6.)+.8*pow(g,430.));
  return mix(mist,s,smoothstep(-.01,.028,r.y));
 }
+// Basin extents and travelling waves follow WorldPhysics::waterHeight.
+float basin(vec3 p){
+ vec2 a=abs(p.xz-vec2(570.,-345.)),b=abs(p.xz-vec2(530.,-310.));
+ return max(a.x,a.y)<19.53?7.1:(b.x<18.&&b.y<14.?1.2:-100.);
+}
+float ripples(vec2 x){
+ return .075*sin(.72*x.x+.43*x.y+1.3*timeOfRun)+.042*sin(.34*x.y-.87*timeOfRun);
+}
 void main(){
  if(mode==6){
   float angle=gl_FragCoord.x*(6.28318530718/12288.)-3.14159265359;
@@ -96,6 +105,25 @@ void main(){
  if(mode==5){frag=vec4(C.rgb,1.);return;}
  vec3 n=normalize(N),v=normalize(eye-P),r=reflect(-v,n);
  float dst=length(P-eye);
+ if(mode==7){
+  vec2 q=P.xz;
+  float t=timeOfRun;
+  vec3 wave=normalize(n+vec3(.065*sin(4.1*q.y+1.8*t)+.028*cos(7.7*q.x-t),0.,.048*cos(3.2*q.x+2.7*q.y+1.9*t)));
+  float fres=pow(1.-clamp(abs(dot(v,wave)),0.,1.),3.);
+  vec3 refl=reflect(-v,wave);
+  float glint=pow(max(0.,dot(refl,sun)),129.);
+  vec2 trail=q-headPos.xz;
+  float aft=-dot(trail,headDir.xz);
+  float crossTrack=abs(trail.x*headDir.z-trail.y*headDir.x);
+  float foam=exp(-6.*abs(crossTrack-1.-.24*aft+.15*sin(t*4.-aft*3.)))*smoothstep(0.,2.,aft)
+   *(1.-smoothstep(3.,11.,aft))*wake*(1.-smoothstep(.2,2.,P.y-headPos.y));
+  vec3 surface=mix(vec3(.015,.39,.51),vec3(.69,.88,.94),.2+.67*fres+.12*wave.x);
+  surface*=.45+.55*climate.x;
+  if(eye.y<P.y)surface=mix(vec3(.017,.30,.40),vec3(.57,.89,.91),1.-fres);
+  float cover=eye.y<P.y?.69:.24;
+  frag=vec4(surface+vec3(glint*.8+foam),clamp(cover+.47*fres+glint+foam,.16,.94));
+  return;
+ }
  if(mode==4){frag=vec4(colDiffuse.rgb,alpha);return;}
  if(mode==3){
   vec3 ray=-v;
@@ -322,6 +350,26 @@ void main(){
     float halo=length(vec2(abs(P.x-850.)-94.,mod(P.z-102.+30.5,61.)-30.5));
     result+=vec3(.58,.68,.78)*exp(-halo*halo*.006)*(1.-day);
    }
+  }
+  float level=basin(P);
+  if(level>0.&&P.y<level+ripples(P.xz)){
+   vec2 xy=P.xz+vec2(.12*P.y,-.32*P.y);
+   float path=dst*clamp((level-P.y)/max(.001,eye.y-P.y),0.,1.);
+   if(eye.y<level)path=dst;
+   float lines=sin(xy.x*4.+timeOfRun+sin(xy.y*3.3))+cos(xy.y*4.3-timeOfRun*.91+sin(xy.x*2.7));
+   float sparkle=exp(-9.*abs(lines))*(.12+.09*sin(xy.y+timeOfRun));
+   if(mode==2){
+    vec2 grid=abs(fract(P.xz/2.)-.5);
+    result=mix(vec3(.045,.28,.34),vec3(.19,.62,.68),smoothstep(.481,.499,max(grid.x,grid.y)));
+    float lane=abs(abs(P.x-570.)-4.);
+    if(lane<.10)result=vec3(.93,.75,.30);
+   }else if(mode==1&&abs(n.y)<.2&&abs(fract(P.y)-.5)>.457){
+    result=mix(vec3(.15,.80,.85),vec3(1.,.72,.24),step(.99,mod(P.y+.03,2.)));
+   }
+   vec3 tint=vec3(.012,.205,.28)+vec3(.028,.155,.20)*clamp(P.y/level,0.,1.);
+   result*=vec3(.94,1.06,1.11);
+   result+=sparkle*max(n.y,.12)*vec3(.49,.95,1.);
+   result=mix(result,tint,1.-exp(-.060*path));
   }
   float height=max(0.,eye.y);
   float distanceRatio=length(P.xz-eye.xz)/(425.+height*3.35);

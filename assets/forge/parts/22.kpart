@@ -1,0 +1,6 @@
+part "Киль-уголок" {
+  material polymer
+  geometry {
+    extrude(width: 145, height: 410, length: 950, wall: 9)
+  }
+}

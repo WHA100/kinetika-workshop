@@ -1,0 +1,6 @@
+part "Рама прожектора" {
+  material aluminum
+  geometry {
+    boolean(width: 380, height: 360, length: 114, wall: 40)
+  }
+}

@@ -1,0 +1,7 @@
+part "Редуктор триал" {
+  material steel
+  geometry {
+    revolve(width: 312, height: 312, length: 225, hollow: true, wall: 12)
+  }
+  module gear tune 208
+}

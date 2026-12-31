@@ -22,7 +22,7 @@ struct ElectricalNetwork {
    if(p.k==Battery||p.k==PackXL){
     float cap=p.k==Battery?18.f:36.f;
     cells.push_back({p.id,cap,cap,p.k==Battery?180.f:360.f});
-   }else if(const Motor* m=motor(p.k)){
+   }else if(auto m=motor(p)){
     if(m->cylinders)generators.push_back({p.id,m->kw*.25f});
     else loads.push_back({p.id,float(m->kw)});
    }

@@ -1,0 +1,10 @@
+# Задача 3. Измените длину корпуса в миллиметрах
+part "Корпус Наутилус" {
+  material aluminum
+  geometry {
+    cylinder(width: 1500, length: 5400,
+             wall: 18, hollow: true)
+  }
+  module hull
+  tune 100
+}

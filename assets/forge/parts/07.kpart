@@ -1,0 +1,7 @@
+part "Бриз V6" {
+  material aluminum
+  geometry {
+    engine(cylinders: 6, layout: V, bore: 93, stroke: 85,
+           compression: 11.6, rpm: 8600, boost: 1.3)
+  }
+}

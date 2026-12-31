@@ -23,7 +23,7 @@ struct HydraulicNetwork {
   if(!enabled)return;
   auto* tank=plan.find(reservoir);
   auto* motorPart=plan.find(pump);
-  if(!tank||tank->k!=Cistern||!motorPart||!motor(motorPart->k)||health(reservoir)<=.01f||health(pump)<=.01f){
+  if(!tank||tank->k!=Cistern||!motorPart||!motor(*motorPart)||health(reservoir)<=.01f||health(pump)<=.01f){
    pressure=max(0.f,pressure-max(0.f,dt)*maxPressure*5);return;
   }
   fluidLitres=max(0.f,fluidLitres-max(0.f,dt)*(1-health(reservoir))*5.f);

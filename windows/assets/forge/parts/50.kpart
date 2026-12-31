@@ -1,0 +1,6 @@
+part "Поршень 132" {
+  material steel
+  geometry {
+    piston(width: 132, height: 132, length: 93, wall: 9)
+  }
+}

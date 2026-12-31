@@ -1,0 +1,6 @@
+part "Киль Наутилуса" {
+  material steel
+  geometry {
+    block(width: 900, height: 300, length: 2900, wall: 9)
+  }
+}

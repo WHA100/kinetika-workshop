@@ -1,10 +1,29 @@
 // One transmission per motor type. They share the driven wheels, but keep
 // their own rev limit, response, gear spacing and interrupted torque on shifts.
-struct Drive {const Motor* spec;int gear=1;float shift=0,boost=0;};
+struct Drive {Motor spec;int gear=1;float shift=0,boost=0;};
 vector<Drive> drives;
 int gear=1,cylinders=0,limit=7000,primary=-1;
 float turbo=0;
+// Average parallel springs/reducers. A broken or disconnected module
+// contributes no change to the original calibration.
+vector<int> forgeGears,forgeSprings;
+float moduleScale(const vector<int>& ids)const{
+ float delta=0;
+ for(int id:ids)if(auto p=plan.find(id);p&&connected(p->group())&&!broken.count(id))
+  delta+=(p->forge.tune*.01f-1)*condition(id);
+ return ids.empty()?1.f:1.f+delta/ids.size();
+}
 float supplied(const Motor& m)const{
+ if(m.forgeId){
+  auto p=plan.find(m.forgeId);
+  if(!p||!connected(p->group())||broken.count(p->id)||litres<=0)return 0;
+  float supply=fluids.enabled?float(fluids.available(p->id,0)>0):sat(1.6f*(available(Tank)+available(TankXL)));
+  auto t=motorTemperature.find(p->id);
+  float heat=t==motorTemperature.end()?1.f:MotorHeat::derate(t->second);
+  if(electrical.enabled)for(const auto& wire:electrical.wires)
+   if(wire.closed&&(wire.from==p->id||wire.to==p->id)){supply*=.75f;break;}
+  return m.kw*condition(p->id)*supply*heat;
+ }
  if((fluids.enabled||plan.thermal.enabled)&&m.cylinders){
   float p=0;
   for(auto& part:plan.parts)if(part.k==m.kind&&
@@ -36,17 +55,18 @@ float supplied(const Motor& m)const{
  return available(m.kind)*m.kw*sat(source*1.6f);
 }
 float electricPower()const{
- float p=0;for(auto& d:drives)if(!d.spec->cylinders)p+=supplied(*d.spec);return p;
+ float p=0;for(auto& d:drives)if(!d.spec.cylinders)p+=supplied(d.spec);return p;
 }
 float power()const{
- float p=0;for(auto& d:drives)p+=supplied(*d.spec);return p;
+ float p=0;for(auto& d:drives)p+=supplied(d.spec);return p;
 }
 float transmission(float v,float throttle,float dt){
- v*=plan.transmission.ratio;
+ float finalDrive=plan.transmission.ratio*moduleScale(forgeGears);
+ v*=finalDrive;
  float total=0,strongest=0,target=0;
  primary=-1;
  for(auto& d:drives){
-  auto& m=*d.spec;
+  auto& m=d.spec;
   float kw=supplied(m);if(!kw)continue;
   float ratio=m.gears==1?1.f:powf(m.top/m.first,1.f/(m.gears-1));
   float vmax=m.first*powf(ratio,d.gear-1);
@@ -59,12 +79,12 @@ float transmission(float v,float throttle,float dt){
   float speed=m.cylinders?max(fraction,.137f+.256f*throttle):fraction;
   float curve=1;
   if(m.cylinders){
-   float peak=m.kind==Diesel?.49f:m.kind==V12?.84f:.71f;
+   float peak=m.forgeId?m.peak:m.kind==Diesel?.49f:m.kind==V12?.84f:.71f;
    curve=clamp(1-1.11f*(speed-peak)*(speed-peak),.42f,1.f);
-   if(m.kind==Turbo4||m.kind==Diesel){
+   if(m.boostBar>0||m.kind==Turbo4||m.kind==Diesel){
     float request=throttle*sat((speed-.21f)*3.2f);
     d.boost=approach(d.boost,request,dt*(request>d.boost?1.64f:3.3f));
-    curve*=.58f+.42f*d.boost;
+    curve*=m.forgeId?(1+.81f*m.boostBar*d.boost)/(1+.81f*m.boostBar):.58f+.42f*d.boost;
    }
   }
   float force=min(kw*max(m.pull,965.f/m.first)*(m.first/vmax)*curve,kw*(m.cylinders?899.f:961.f)/max(v,1.f));
@@ -75,5 +95,5 @@ float transmission(float v,float throttle,float dt){
   }
  }
  rpm=approach(rpm,target,dt*limit*3.4f);
- return total*plan.transmission.ratio*plan.transmission.efficiency;
+ return total*finalDrive*plan.transmission.efficiency;
 }

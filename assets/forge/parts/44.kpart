@@ -1,0 +1,6 @@
+part "Балка шестиколёса" {
+  material aluminum
+  geometry {
+    block(width: 2540, height: 210, length: 380, hollow: true, wall: 6)
+  }
+}

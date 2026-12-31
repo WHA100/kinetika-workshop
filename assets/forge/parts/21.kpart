@@ -1,0 +1,6 @@
+part "Траверса 1,9 м" {
+  material aluminum
+  geometry {
+    block(width: 1900, height: 160, length: 210, hollow: true, wall: 4)
+  }
+}
