@@ -83,8 +83,8 @@ struct Play {
   if(recording||(seat&&(sim->broken.count(seat)||!sim->connected(sim->plan.find(seat)->group())))){
    keyboard.clear();c={};
   }else c=keyboard.sample(c,1.f/120,sim->airborneDesign,sim->drift());
-  armTick(1.f/120);sim->step(c,1.f/120);tireFX();checkLandings();
-  if(scenario.enabled&&!controlled){
+  armTick(1.f/120);sim->step(c,1.f/120);tireFX();waterFX();checkLandings();
+  if(scenario.enabled&&!controlled&&!poolTrial){
    scenarioTime+=1.f/120;
    V delta=sim->origin()-scenarioOrigin;delta.setY(0);scenarioDistance=delta.length();
    scenarioCargo=0;
@@ -111,22 +111,25 @@ struct Play {
  V scenarioOrigin=O;
  Scenarios::Scenario::Result scenarioResult=Scenarios::Scenario::Result::Running;
  int site=0;
- void start(Plan& plan,bool test=false,int location=0){
+ bool poolTrial=false;
+ void start(Plan& plan,bool test=false,int location=0,bool forcePool=false){
+  poolTrial=forcePool&&!test&&!location;
   site=location;landed=0;
   keepSettings();controlled=test;keyboard.clear();
-  tracks.clear();previousPatch.clear();clearMap();review=CrashReview{};
+  wash.clear();washSeed=1931;tracks.clear();previousPatch.clear();clearMap();review=CrashReview{};
   scenarioTime=scenarioDistance=scenarioCargo=0;
   scenarioResult=Scenarios::Scenario::Result::Running;
   Plan water;
-  const bool dive=!test&&!site&&!scenario.enabled&&(plan.watercraft.mode==2||
-      any_of(plan.parts.begin(),plan.parts.end(),[](auto& p){return p.forged()&&p.forge.module==5;}));
+  const bool wheeled=any_of(plan.parts.begin(),plan.parts.end(),[](auto& p){return isWheel(p.k);});
+  const bool dive=poolTrial||(!test&&!site&&!scenario.enabled&&!wheeled&&(plan.watercraft.mode==2||
+      any_of(plan.parts.begin(),plan.parts.end(),[](auto& p){return p.forged()&&p.forge.module==5;})));
   if(dive){water=plan;Forge::configureWater(water);water.zone=8;}
-  V scenarioStart=dive?V(570,5.9f,-332.5f):site?Heights::spawn(site):spawnPoint(plan.zone);
+  V scenarioStart=dive?(poolTrial?V(570,6.6f,-338):V(570,5.9f,-332.5f)):site?Heights::spawn(site):spawnPoint(plan.zone);
   if(!dive)scenarioStart+=V(scenario.startX,scenario.startY,scenario.startZ);
   sim=make_unique<Simulation>(dive?water:plan,true,nullptr,pos(),site,(scenario.enabled&&!test)||dive?&scenarioStart:nullptr);
   scenarioOrigin=sim->origin();
   if(!test)sim->space->climate=settings;
-  if(scenario.enabled&&!test)sim->space->climate.state=scenario.seed;
+  if(scenario.enabled&&!test&&!poolTrial)sim->space->climate.state=scenario.seed;
   sim->space->climate.towers=sim->space->lift.deck!=nullptr;
   sim->geometry=geometry;kit={};if(pattern>=patternCount())pattern=0;paused=slow=help=false;acc=0;seat=0;nearby=0;inside=false;look=tilt=0;heading=0;
   player=nullptr;for(auto& a:plan.parts)if(a.k==Seat){seat=a.id;break;}
@@ -188,7 +191,7 @@ struct Play {
     eye=sight*V(0,.153f,.01f);aim=eye+sight.getBasis()*-Z;up=sight.getBasis()*Y;fov=kit.aiming?24:49;
    }else if(inside){
     eye=t*V(0,.39,sim->count(Bell)?-.948f:.025f);aim=eye+t.getBasis()*direction();up=t.getBasis()*Y;fov=76;
-    if(sim->plan.watercraft.mode==2){
+    if(inBasin()&&sim->marineHull){
      // Hulls are opaque. The forward camera belongs on the bow.
      float nose=0;
      for(auto& p:sim->plan.parts)nose=min(nose,p.p.z()-p.extent().z());
@@ -230,7 +233,7 @@ struct Play {
     }
     float pitch=clamp((sim->count(Bell)?.147f:sim->count(TruckFrame)?.41f:.318f)+tilt,-.08f,1.47f);
     eye=aim+V(sinf(heading+look+offset)*cosf(pitch),sinf(pitch),cosf(heading+look+offset)*cosf(pitch))*arm;
-    if(sim->plan.watercraft.mode==2&&WorldPhysics::deepPool(sim->origin())){
+    if(inBasin()){
      aim=sim->visualBase()*sim->plan.center();
      float angle=heading+look+.74f;
      float level=7.1f; // Use mean water height to avoid following the short waves.
@@ -306,7 +309,7 @@ struct Play {
   if(IsKeyPressed(KEY_TAB)||IsKeyPressed(KEY_ENTER)||IsKeyPressed(KEY_ESCAPE)){inspectorCursor=false;return false;}
   bool inspectWasOn=sim->stress;
   if(IsKeyPressed(KEY_R)){
-   if(IsKeyDown(KEY_LEFT_SHIFT)||IsKeyDown(KEY_RIGHT_SHIFT))start(ed.plan);
+   if(IsKeyDown(KEY_LEFT_SHIFT)||IsKeyDown(KEY_RIGHT_SHIFT))start(ed.plan,false,0,poolTrial);
    else if(seat)resetMap(ed.plan);
    else kit.refill();
   }
@@ -386,6 +389,13 @@ struct Play {
   c.pitch=seat?(IsKeyDown(KEY_UP)-IsKeyDown(KEY_DOWN)):0;
   c.roll=seat?(IsKeyDown(KEY_LEFT)-IsKeyDown(KEY_RIGHT)):0;c.down=seat&&IsKeyDown(KEY_X);
   if(seat&&(sim->broken.count(seat)||!sim->connected(sim->plan.find(seat)->group())))c={};
+  else if(seat&&hasTanks()&&inBasin()&&!reviewing&&!sim->stress){
+   c.trim=IsKeyDown(KEY_RIGHT)-IsKeyDown(KEY_LEFT);
+   c.roll=0;
+   if(IsKeyPressed(KEY_Y))sim->toggleDepthHold();
+   if(IsKeyPressed(KEY_LEFT_BRACKET))sim->adjustDepth(-.5f);
+   if(IsKeyPressed(KEY_RIGHT_BRACKET))sim->adjustDepth(.5f);
+  }
   bool running=!paused&&IsWindowFocused();
   if(running)acc+=min(dt,.08f)*(slow?.22f:1.f);
   if(paused&&!reviewing&&IsKeyPressed(KEY_PERIOD)&&IsWindowFocused())acc=1.f/120;
@@ -432,9 +442,11 @@ struct Play {
   for(const auto& [id,celsius]:sim->motorTemperature)consider(id,celsius,1.f,true);
   return best;
  }
+ #include "marine_panel.inl"
  void hud(UI& u,Editor& ed,Renderer* renderer=nullptr){
   if(mapMode){mapHUD(u,ed,renderer);return;}
   if(help){
+   if(seat&&inBasin()){marineHelp(u);return;}
    ed.menu=2;ed.dialog(u);if(!ed.menu){help=false;if(!inspectorCursor)DisableCursor();}ed.menu=0;return;
   }
   bool reviewing=paused&&sim->bench.done&&!review.frames.empty();
@@ -492,7 +504,7 @@ struct Play {
     }
    }
   }
-  if(scenario.enabled&&!controlled){
+  if(scenario.enabled&&!controlled&&!poolTrial){
    auto goal=GetWorldToScreen(rv(V(scenario.targetX,scenarioOrigin.y()-1,scenario.targetZ)),cam);
    float gx=goal.x/u.unit,gy=goal.y/u.unit;
    if(gx>0&&gx<u.w&&gy>0&&gy<u.h){
@@ -505,30 +517,15 @@ struct Play {
    u.label("До цели  "+str(remaining,1)+" м    "+str(scenarioTime,1)+" с",34,yy+32,15,ink);
    u.label("Доставлено  "+str(scenarioCargo,0)+" / "+str(scenario.cargoKg,0)+" кг",34,yy+52,14,muted);
   }
-  bool sub=seat&&sim->plan.watercraft.mode==2;
+  bool sub=seat&&inBasin();
   u.card(19,18,292,60);u.dot(40,47,5,paused?accent:lime);
-  u.label(reviewing?(review.playing?"ПОВТОР    ×0,25":"ПОВТОР    /    ПАУЗА"):paused?"ПАУЗА":slow?"Время   /   ×0,22":sub?"Бассейн   /   7,1 м":zones[sim->plan.zone],56,28,14,lime);
-  u.label(seat?(inside?(sub?"Носовая камера":"В кабине"):"Внешняя камера"):"Пешком",56,47,17);
+  u.label(reviewing?(review.playing?"ПОВТОР    ×0,25":"ПОВТОР    /    ПАУЗА"):paused?"ПАУЗА":slow?"Время   /   ×0,22":sub?"Бассейн   /   дно 7,1 м":zones[sim->plan.zone],56,28,14,lime);
+  u.label(seat?(inside?(sub&&sim->marineHull?"Носовая камера":"В кабине"):"Внешняя камера"):"Пешком",56,47,17);
   u.label("H   ?",275,40,14,muted,.5);
   u.card(u.w-251,18,232,60);u.label("Tab   В мастерскую",u.w-230,28,16);
   u.label(seat?"R   Сброс     P   Пауза     B   Время":"Shift + R   Сброс     P   Пауза",u.w-230,50,13,muted);
   if(!sim->stress&&!sim->bench.running&&!sim->bench.done)windHUD(u);
-  if(sub&&!sim->stress){
-   bool wet=WorldPhysics::pool(sim->origin());
-   auto cap=sim->plan.watercraft.ballast;
-   float fraction=sat(sim->ballastLitres/max(1.f,cap));
-   u.card(19,87,292,155);
-   u.label(wet?"Глубина":"Вне воды",36,100,16,muted);
-   u.label(str(max(0.f,sim->waterDepth),2)+" м",292,96,23,lime,1);
-   u.label("Балласт",36,130,15,ink);
-   u.label(str(sim->ballastLitres,0)+" / "+str(cap,0)+" л",292,130,15,ink,1,160);
-   u.rect(36,154,256,5,lineC,2);if(fraction>0)u.rect(36,154,256*fraction,5,lime,2);
-   u.label("Винт",36,173,15,muted);
-   u.label(str(sim->propellerThrust*.001f,2)+" кН",292,173,16,ink,1);
-   float vy=sim->links[0].body->getLinearVelocity().y();
-   u.label(vy<-.03f?"Погружение":vy>.03f?"Всплытие":"По вертикали",36,202,15,muted);
-   u.label(str(abs(vy),2)+" м/с",292,202,16,ink,1);
-  }
+  if(sub&&!sim->stress)marineHUD(u);
   if(seat&&!sim->motorTemperature.empty()&&!sim->stress&&!sim->bench.running){
    float hottest=-1000;int id=0;
    for(auto& entry:sim->motorTemperature)if(entry.second>hottest){hottest=entry.second;id=entry.first;}
@@ -549,7 +546,7 @@ struct Play {
    u.rect(lx+13,ly+82,max(.01f,236*state.positiveScale),4,accent);
   }
   bool air=sim->airborneDesign,bell=sim->count(Bell),rocket=sim->count(Rocket)||bell;
-  if(seat&&(air||rocket)&&!sim->canTest()){
+  if(!sub&&seat&&(air||rocket)&&!sim->canTest()){
    u.card(19,87,292,air?119:82);
    if(air){
     u.label("Высота    "+str(max(0.f,sim->origin().y()))+" м",36,100,16,ink);
@@ -564,7 +561,7 @@ struct Play {
     if(!air){u.rect(37,131,254,5,lineC);u.rect(37,131,254*sim->burn/max(1.f,sim->reserve),5,accent);u.label("Тяга   "+str(sim->boostForce*.001f)+" кН",36,141,14,muted);}
    }else u.label("Тяга    "+str(sim->boostForce*.001f)+" кН",36,yy,15,muted);
   }
-  if(seat&&sim->drift()&&!air&&!rocket&&!sim->canTest()&&!sim->stress){
+  if(!sub&&seat&&sim->drift()&&!air&&!rocket&&!sim->canTest()&&!sim->stress){
    float y=sim->plan.zone==1||sim->plan.zone==5?214:87;
    u.card(19,y,292,109);
    u.label("ДРИФТ    "+str(abs(sim->angle),0)+"°",36,y+12,17,sim->sliding?accent:lime);
@@ -573,7 +570,7 @@ struct Play {
    u.label("Лучший    "+num(int(sim->bestChain)),292,y+45,15,ink,1);
    u.rect(36,y+70,256,3,lineC);if(sim->gap>0)u.rect(36,y+70,256*sat(sim->gap/1.2f),3,accent);
    u.label(sim->assist?"V    Контрруление включено":"V    Ручное управление",36,y+81,15,muted);
-  }else if(seat&&!air&&!rocket&&!sim->canTest()&&!sim->wheels.empty()){
+  }else if(!sub&&seat&&!air&&!rocket&&!sim->canTest()&&!sim->wheels.empty()){
    float sy=(sim->plan.zone==1||sim->plan.zone==5)?214:87;
    if(sim->count(RailWheel)){
     float remain=sim->base().getOrigin().z()+310;
@@ -606,7 +603,7 @@ struct Play {
    u.rect(u.w-257,y+61,218,5,lineC);u.rect(u.w-257,y+61,218*sat(strain*2.5),5,accent);
   }
   if(seat&&sim->count(Flaps)&&!sim->canTest()){u.card(321,162,291,33);u.label(sim->flaps?"Q   Закрылки выпущены":"Q   Закрылки убраны",466,169,15,sim->flaps?lime:ink,.5);}
-  if(seat&&sim->canTest()){
+  if(!sub&&seat&&sim->canTest()){
    auto& b=sim->bench;
    float x=19,y=87;
    u.card(x,y,292,b.samples?240:88);
@@ -739,11 +736,17 @@ struct Play {
    u.label(str(f.accG,1)+" g",518,y+63,16,ink,1);
    return;
   }
-  u.card(19,u.h-91,464,72);
-  if(sub){
-   u.label("X   Погружение     U   Всплытие     I / K   Нос вверх / вниз",36,u.h-78,15,ink,0,431);
+  if(sub&&hasTanks()){
+   u.card(19,u.h-119,490,100);
+   u.label("X   Погружение    U   Всплытие    Y   Удержание    [ ]   Цель",36,u.h-105,15,ink,0,455);
+   u.label("←  →   Перекачка в корму / нос      I / K   Нос вверх / вниз",36,u.h-78,15,ink,0,455);
    u.label("W / S   Ход     A / D   Курс     C   Камера     R   Заново",36,u.h-53,15,muted,0,431);
    return;
+  }
+  u.card(19,u.h-91,464,72);
+  if(sub){
+   u.label("W / S   Ход     A / D   Курс     C   Камера     R   Заново",36,u.h-78,15,ink,0,431);
+   u.label("H   О плавучести и подводных модулях",36,u.h-53,15,muted,0,431);return;
   }
   u.label(seat&&sim->count(MainRotor)?"F / X   Вверх и вниз      WASD   Полёт      E   Выйти":seat&&(sim->count(Swift)||sim->count(Skylance))?"W   Разгон      A / D   Курс      C   Камера      E   Выйти":seat&&bell?"Shift   Взлёт      F   Висеть      X   Снижаться      C   Камера":seat&&sim->drift()?"WASD   Ехать      Пробел   Ручник      C   Камера      E   Выйти":seat?"WASD   Ехать      Пробел   Тормоз      C   Камера      E   Выйти":"WASD   Идти      Shift   Бежать      Пробел   Прыжок",36,u.h-78,15);
   u.label(paused?".    Шаг 1/120 с       Мышь    Осмотр       P    Продолжить":!seat?"ЛКМ   Огонь      ПКМ   Прицел      R   Перезарядка      E   Сесть":sim->drift()?"9   Паркинг      0   Дрифт-парк      F3   Высотные трассы":sim->count(Bore)?"J / L   Башня     I / K   Ствол     ЛКМ   Огонь     ПКМ   Прицел":sim->count(Swift)||sim->count(Skylance)?"Стрелки   Тангаж и крен      Пробел   Тормоз      V   Гироскоп":bell?"Стрелки   Наклон      A / D   Курс      V   Гироскоп":sim->count(Hitch)?"G   Руление      N   Урон      8   Грузовой двор":sim->count(Tipper)?"I / K   Поднять и опустить кузов      G   Руление      B   Время":sim->count(RailWheel)?"W / S   Тяга и реверс      Пробел   Тормоз      7   На рельсы":air?"Стрелки   Тангаж и крен      F / X   Вверх и вниз      V   Гироскоп":rocket?"Shift   Ускоритель      N   Урон      1–0   Смена точки старта":sim->joints.empty()?sim->frame.enabled?"T   Краш-тест      N   Узлы      2   Спринт      3   Краш-центр":"N   Потянуть за узлы      2   Спринт      3   Краш-центр":"J L   Ротор      I K   Наклон      U O   Шток      N   Узлы",36,u.h-53,15,muted,0,431);

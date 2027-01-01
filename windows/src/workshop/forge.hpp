@@ -10,6 +10,7 @@ inline void normalize(ForgeSpec& s){
  s.count=clamp(s.count,2,12);s.wall=clamp(s.wall,1,maxWall(s));
  s.material=clamp(s.material,1,4);s.hollow=s.hollow&&supportsHollow(s.shape);
  s.tune=clamp(s.tune,s.module==6?1:30,maxTune(s));
+ s.pump=s.module==6?clamp(s.pump,0,5000):0;
  s.grid=clamp(s.grid,0,500);s.strength=clamp(s.strength,10,500);
  if(s.shape!=9)s.pin=s.groove=s.cavity=0;
  s.pin=clamp(s.pin,0,min(s.width-2,s.length*3/5));

@@ -1,0 +1,7 @@
+part "Стойка турист" {
+  material aluminum
+  geometry {
+    cylinder(width: 115, height: 115, length: 524, hollow: true, wall: 7)
+  }
+  module spring tune 118
+}

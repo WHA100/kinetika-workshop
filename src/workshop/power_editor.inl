@@ -166,7 +166,7 @@ void Editor::fluidPanel(UI& u){
 
 void Editor::watercraftPanel(UI& u){
  u.lock=false;u.rect(0,0,u.w,u.h,rgb(0x040608,182));
- float w=480,h=290,x=(u.w-w)/2,y=(u.h-h)/2;
+ float w=480,h=354,x=(u.w-w)/2,y=(u.h-h)/2;
  u.card(x,y,w,h);u.label("Плавучесть",x+20,y+15,24);
  if(u.button(x+w-45,y+12,30,30,"×")){menu=5;return;}
  auto& v=plan.watercraft;
@@ -182,6 +182,9 @@ void Editor::watercraftPanel(UI& u){
  };
  field("Объём, м³",v.displacement,.5f,.1f,100,y+110);
  field("Балласт, л",v.ballast,50,0,100000,y+157);
- u.label("F / X   Балласт вниз и вверх",x+20,y+203,15,muted);
+ u.label("X   Погружение      U   Всплытие      Y   Держать глубину",x+20,y+203,15,muted);
+ u.label("[  ]   Цель ±0,5 м      ←  →   Балласт в корму или в нос",x+20,y+232,15,muted);
+ u.label("Используйте английскую раскладку.",x+20,y+261,15,muted);
+ if(u.button(x+20,y+h-48,263,36,"Испытать в бассейне",true,16)){menu=0;poolTest=true;}
  if(u.button(x+w-125,y+h-43,105,30,"Готово",true))menu=5;
 }

@@ -1,0 +1,6 @@
+part "Кольцо винта 1,1 м" {
+  material polymer
+  geometry {
+    cylinder(width: 1110, height: 1110, length: 260, hollow: true, wall: 22)
+  }
+}

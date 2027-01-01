@@ -1,0 +1,6 @@
+part "Подножка" {
+  material aluminum
+  geometry {
+    array(width: 244, height: 64, length: 1140, wall: 6, count: 10)
+  }
+}

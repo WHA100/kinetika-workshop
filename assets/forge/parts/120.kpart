@@ -1,0 +1,6 @@
+part "Нижняя защита" {
+  material steel
+  geometry {
+    block(width: 880, height: 42, length: 1970)
+  }
+}

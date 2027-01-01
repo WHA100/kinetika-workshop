@@ -1,0 +1,6 @@
+part "Дуга багажника" {
+  material aluminum
+  geometry {
+    sweep(width: 66, height: 66, length: 490, hollow: true, wall: 4)
+  }
+}

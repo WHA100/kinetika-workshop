@@ -1,0 +1,9 @@
+part "Рубка с проёмом" {
+ material polymer
+ geometry {
+  block width 680 height 640 length 1040 wall 7 hollow 1 count 6
+  subtract block axis X offset 0 74 -54 width 900 height 272 length 624
+ }
+ module 0 tune 100
+ motor cylinders 8 layout 0 bore 86 stroke 86 compression10 100 rpm 7000 boost100 0
+}

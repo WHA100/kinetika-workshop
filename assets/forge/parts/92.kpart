@@ -1,0 +1,7 @@
+part "Секция 750 л" {
+  material aluminum
+  geometry {
+    block(width: 860, height: 590, length: 1590, hollow: true, wall: 5)
+  }
+  module ballast tune 750 pump 132
+}

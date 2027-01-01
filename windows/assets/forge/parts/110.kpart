@@ -1,0 +1,6 @@
+part "Призма 750" {
+  material polymer
+  geometry {
+    loft(width: 750, height: 750, length: 620, hollow: true, wall: 7)
+  }
+}

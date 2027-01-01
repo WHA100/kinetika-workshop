@@ -1,0 +1,7 @@
+part "Плоскость 1,4 м" {
+  material aluminum
+  geometry {
+    block(width: 1430, height: 76, length: 330, hollow: true, wall: 4)
+  }
+  module plane tune 98
+}

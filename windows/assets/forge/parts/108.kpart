@@ -1,0 +1,6 @@
+part "Лыжа посадочная" {
+  material aluminum
+  geometry {
+    block(width: 94, height: 83, length: 2270, hollow: true, wall: 6)
+  }
+}

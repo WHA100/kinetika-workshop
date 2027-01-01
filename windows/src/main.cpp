@@ -18,7 +18,7 @@ int main(int argc,char** argv){
 #endif
   if(!preview)fs::create_directories(saves);
   SetConfigFlags(FLAG_MSAA_4X_HINT|FLAG_WINDOW_RESIZABLE|(preview?FLAG_WINDOW_HIDDEN:FLAG_VSYNC_HINT));
-  InitWindow(1280,760,"KINETIKA 2.34   /   Мастерская");
+  InitWindow(1280,760,"KINETIKA 2.36   /   Мастерская");
   SetExitKey(KEY_NULL);SetWindowMinSize(850,536);
   if(preview)if(const char* dims=getenv("KINETIKA_GALLERY_SIZE")){
    int width=0,height=0;
@@ -37,12 +37,12 @@ int main(int argc,char** argv){
 #endif
   if(!preview)play.settings.wind=4;
   ui.init();renderer.init();renderer.makeVehicleIcons();play.geometry=renderer.models;editor.init(saves.string());if(!preview){sound.init();installPad();}
-  auto launch=[&](bool crash=false){
+  auto launch=[&](bool crash=false,bool pool=false){
    if(editor.plan.parts.empty()){editor.note("Добавьте детали перед запуском");return;}
    if(!preview)editor.writeDraft();
    editor.cancel();
    play.scenario=editor.scenario;
-   if(crash)play.crashTest(editor.plan);else play.start(editor.plan);
+   if(crash)play.crashTest(editor.plan);else play.start(editor.plan,false,0,pool);
    play.camera(.1);if(!preview)DisableCursor();
   };
   int frame=preview&&argc>2?atoi(argv[2]):0;bool focused=true;
@@ -400,7 +400,7 @@ int main(int argc,char** argv){
     rlDrawRenderBatchActive();Image image=LoadImageFromScreen();
     ExportImage(image,(exportDir/("test"+num(frame)+".png")).string().c_str());UnloadImage(image);
    }
-   if(run)launch(editor.quickTest);
+   if(run)launch(editor.quickTest,editor.poolTest);
    if(!preview)enablePad(!play.sim&&!editor.menu&&!lab.open);
    EndDrawing();
    if(preview){

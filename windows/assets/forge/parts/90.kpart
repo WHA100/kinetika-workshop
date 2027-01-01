@@ -1,0 +1,7 @@
+part "Модуль 4,1 м" {
+  material aluminum
+  geometry {
+    cylinder(width: 1120, height: 1120, length: 4100, hollow: true, wall: 12)
+  }
+  module hull tune 100
+}

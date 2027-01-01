@@ -1,0 +1,7 @@
+part "Поплавок Бобра" {
+  material polymer
+  geometry {
+    cylinder(width: 750, height: 750, length: 3600, hollow: true, wall: 9)
+  }
+  module hull tune 100
+}

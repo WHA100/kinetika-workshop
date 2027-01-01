@@ -1,0 +1,7 @@
+part "Маяк V8" {
+  material aluminum
+  geometry {
+    engine(cylinders: 8, layout: V, bore: 118, stroke: 110,
+           compression: 14.7, rpm: 5600, boost: 1.4)
+  }
+}

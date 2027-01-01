@@ -1,4 +1,4 @@
-# Build KINETIKA 2.34
+# Build KINETIKA 2.36
 
 The shared source is in `src/`. The Windows port and its dependencies are in `windows/`. Run commands from the repository root.
 
@@ -18,6 +18,12 @@ cmake --build build/game --parallel 4
 mkdir -p build/test-home
 HOME="$PWD/build/test-home" ctest --test-dir build/game --output-on-failure --parallel 4
 open build/game/Kinetika.app
+```
+
+To check the KPL parameter controls, group placement, water physics and fleet separately, run the focused tests.
+
+```sh
+HOME="$PWD/build/test-home" ctest --test-dir build/game --output-on-failure -R '^(KplPatterns|ForgeWater|ForgeFleet)$'
 ```
 
 Run `bash checks/forge-fleet.sh "$PWD/build/fleet"` with a fresh output directory to test the built-in collection. [LAB.md](LAB.md) describes the earlier physics lab formats and experiments.
@@ -45,4 +51,4 @@ bash windows/build.sh "$out/win"
 echo "$out/win"
 ```
 
-The script applies [the Windows patch](windows/windows-port.patch) to a copy of `src/` and links against the bundled Windows libraries. Transfer `Kinetika-2.34-Windows-x64` and the adjacent `tests` folder to Windows. From their parent directory, run `tests\check.cmd report-234` in Command Prompt. Use a fresh report directory for each run.
+The script applies [the Windows patch](windows/windows-port.patch) to a copy of `src/` and links against the bundled Windows libraries. Transfer `Kinetika-2.36-Windows-x64` and the adjacent `tests` folder to Windows. From their parent directory, run `tests\check.cmd report-236` in Command Prompt. Use a fresh report directory for each run. The script runs 20 checks, including the KPL tests and reference experiments.

@@ -169,7 +169,15 @@ void Editor::forgePanel(UI& u){
   const char* modules[]={"Без модуля","ДВС","Редуктор","Подвеска","Крыло","Корпус","Цистерна","Винт","Руль глубины"};
   if(btn(834,284,282,32,Str("Модуль   /   ")+modules[s.module]+"   >"))s.module=s.module==8?0:max(2,s.module+1);
  }
- if(before!=s){s.source.clear();f.dirty=false;}
+ if(before!=s){
+  Forge::normalize(s);
+  Str reason;
+  if(!Forge::revise(before,s,reason)){
+   s=before;f.drag=-1;f.name.set(s.name);f.message=reason;
+   if(s.shape!=8&&f.tab==F::Engine)f.tab=F::Design;
+  }
+  f.dirty=false;
+ }
  f.refresh();
  if(before!=s||previousName!=f.name.value){lib.confirm=0;f.message.clear();}
  if(before!=s&&!f.held){if(down){f.held=true;f.snapshot=before;}else f.commit(before);}
@@ -200,7 +208,9 @@ void Editor::forgePanel(UI& u){
   lib.saveForge(folder,s,lib.confirm!=0);f.message=lib.message;
  }
  label(f.message.empty()?(f.editId?"Изменение детали № "+num(f.editId):"Откройте «Уроки KPL» для примеров"):f.message,405,632,15,f.message.empty()?muted:lime,0,473);
- if(btn(899,617,217,46,f.editId?"Применить":"К размещению",true,p.forged()&&(f.editId||plan.parts.size()<250),17)){
+ if(!f.editId&&s.pattern.count){
+  if(btn(899,617,217,46,"К расстановке",true,p.forged(),17))f.openCode();
+ }else if(btn(899,617,217,46,f.editId?"Применить":"К размещению",true,p.forged()&&(f.editId||plan.parts.size()<250),17)){
   if(auto* prev=plan.find(f.editId)){
    checkpoint();Part next=p;next.id=prev->id;next.q=prev->q;next.p=prev->p;next.paint=prev->paint;next.parent=prev->parent;
    keepAbove(next);*prev=next;select(next.id);

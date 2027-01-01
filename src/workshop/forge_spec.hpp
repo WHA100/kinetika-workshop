@@ -14,9 +14,15 @@ struct ForgeConnector {
  int axis=2,x=0,y=0,z=0;
  bool operator==(const ForgeConnector&)const=default;
 };
+struct ForgePattern {
+ int count=0,axis=0,step=0,x=0,y=0,z=0;
+ bool operator==(const ForgePattern&)const=default;
+};
 struct ForgeParameters {
+ ForgePattern pattern;
  int shape=0,length=80,width=86,height=60,wall=5,material=1,count=6,module=0;
  int cylinders=8,bore=86,stroke=86,layout=0,compression=100,rpm=7000,boost=0,tune=100;
+ int pump=0; // L/s. Zero selects the default rate for older recipes.
  bool hollow=false;
  Str name="KPF";
  vector<ForgeOp> ops;

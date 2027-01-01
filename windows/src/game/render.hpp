@@ -547,7 +547,7 @@ struct Renderer {
   sun=sim?V(sinf(a),max(.26f,abs(cosf(a))),-.45f).normalized():V(5,8,-4).normalized();
   point("climate",V(c.sun(),c.cloud(),c.wet()));scalar("timeOfRun",c.time);point("advection",c.advection);
   point("weather",V(c.hour,c.weather==4,c.weather==3));
-  point("headPos",sim?sim->visualBase().getOrigin():O);
+  point("headPos",sim?(sim->marineHull?sim->visualBase()*sim->plan.center():sim->visualBase().getOrigin()):O);
   point("headDir",sim&&!sim->links[0].retired&&sim->count(Seat)?sim->visualBase().getBasis()*-Z:O);
   float span=sim?39.f:clamp(camera.fovy==0?10.f:(vec(camera.position)-center).length()*1.35f,7.f,50.f);
   cam=camera;

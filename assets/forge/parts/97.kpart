@@ -1,0 +1,7 @@
+part "Короб руля" {
+  material polymer
+  geometry {
+    block(width: 2040, height: 92, length: 425, hollow: true, wall: 5)
+  }
+  module plane tune 121
+}

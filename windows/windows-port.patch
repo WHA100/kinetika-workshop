@@ -164,7 +164,7 @@
   }
 --- a/src/main.cpp
 +++ b/src/main.cpp
-@@ -10,6 +10,11 @@
+@@ -10,7 +10,12 @@
    if(fs::exists(home/"../Resources/assets"))fs::current_path(home/"../Resources");
    else if(fs::exists(home/"assets"))fs::current_path(home);
    if(argc>1&&(Str(argv[1])=="--lab"||Str(argv[1])=="--bench"||Str(argv[1])=="--reference"||Str(argv[1])=="--rig"||Str(argv[1])=="--aero"||Str(argv[1])=="--compare"||Str(argv[1])=="--dummy"||Str(argv[1])=="--bridge"))return Lab::run(argc,argv,exportDir);
@@ -176,6 +176,7 @@
 +#endif
    if(!preview)fs::create_directories(saves);
    SetConfigFlags(FLAG_MSAA_4X_HINT|FLAG_WINDOW_RESIZABLE|(preview?FLAG_WINDOW_HIDDEN:FLAG_VSYNC_HINT));
+   InitWindow(1280,760,"KINETIKA 2.36   /   Мастерская");
 @@ -27,6 +32,9 @@
    SetTargetFPS(preview?240:60);
    UI ui;Renderer renderer;Editor editor;Play play;EngineSound sound;
@@ -185,7 +186,7 @@
 +#endif
    if(!preview)play.settings.wind=4;
    ui.init();renderer.init();renderer.makeVehicleIcons();play.geometry=renderer.models;editor.init(saves.string());if(!preview){sound.init();installPad();}
-   auto launch=[&](bool crash=false){
+   auto launch=[&](bool crash=false,bool pool=false){
 @@ -390,7 +398,7 @@
     }
     if(preview){
@@ -193,7 +194,7 @@
 -    ExportImage(image,(exportDir/("test"+num(frame)+".png")).c_str());UnloadImage(image);
 +    ExportImage(image,(exportDir/("test"+num(frame)+".png")).string().c_str());UnloadImage(image);
     }
-    if(run)launch(editor.quickTest);
+    if(run)launch(editor.quickTest,editor.poolTest);
     if(!preview)enablePad(!play.sim&&!editor.menu&&!lab.open);
 --- a/src/tests/thermal_tests.cpp
 +++ b/src/tests/thermal_tests.cpp

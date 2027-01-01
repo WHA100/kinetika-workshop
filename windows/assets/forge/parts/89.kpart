@@ -1,0 +1,7 @@
+part "Капсула Искателя" {
+  material aluminum
+  geometry {
+    cylinder(width: 1440, height: 1440, length: 4700, hollow: true, wall: 15)
+  }
+  module hull tune 100
+}

@@ -26,6 +26,7 @@ struct Keyboard {
   out.boost=axis(state.boost,raw.boost,.36f,.195f);
   out.lift=axis(state.lift,raw.lift,.34f,.19f);
   out.tilt=axis(state.tilt,raw.tilt,.32f,.16f);
+  out.trim=axis(state.trim,raw.trim,.18f,.09f);
   out.slew=axis(state.slew,raw.slew,.35f,.17f);
   out.brake=axis(state.brake,raw.brake,.132f,.085f);
   out.hand=axis(state.hand,raw.hand,.096f,.074f);

@@ -1,0 +1,6 @@
+part "Смотровой конус" {
+  material polymer
+  geometry {
+    loft(width: 1440, height: 1440, length: 950, hollow: true, wall: 10)
+  }
+}

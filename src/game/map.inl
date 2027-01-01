@@ -33,7 +33,7 @@ void clearMap(){
 }
 void resetMap(Plan& home){
  auto copy=std::move(layout);
- start(home,false,site);
+ start(home,false,site,poolTrial);
  for(auto& obj:copy)place(std::move(obj.model),obj.transform);
 }
 void openMap(){

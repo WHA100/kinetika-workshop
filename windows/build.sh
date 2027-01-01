@@ -40,6 +40,7 @@ build_target "$game/Kinetika" src/main.cpp src/windows_platform.cpp &
 game_pid=$!
 build_tests() {
  build_target tests/ForgeFleet src/tests/forge_fleet.cpp
+ build_target tests/KplPatterns src/tests/kpl_patterns.cpp
  build_target tests/InteractionTests src/tests/interaction_tests.cpp
  build_target tests/PhysicsTests src/tests/tests.cpp
  build_target tests/ThermalTests src/tests/thermal_tests.cpp

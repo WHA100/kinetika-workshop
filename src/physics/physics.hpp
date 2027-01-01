@@ -18,7 +18,7 @@
 #include "chassis.hpp"
 #include "climate.hpp"
 #include "tearing.hpp"
-struct Controls {float gas=0,turn=0,brake=0,slew=0,tilt=0,lift=0,fly=0,boost=0,pitch=0,roll=0,down=0,hand=0;};
+struct Controls {float gas=0,turn=0,brake=0,slew=0,tilt=0,lift=0,fly=0,boost=0,pitch=0,roll=0,down=0,hand=0,trim=0;};
 struct Link {int core=0;bool retired=false;V focusOffset=O;btJointFeedback feedback{};Chassis::Hit hit;float strainWork=0;bool torn=false;V velocity=O,omega=O;int parent=0,axles=0;float frontLine=0,fore=500,rear=-500;T previous=pos(),display=pos();Body* body=nullptr;btCompoundShape* shape=nullptr;V com=O;float mass=0;bool dumpBed=false,profileInertia=false;btTypedConstraint* motor=nullptr;};
 struct Wheel {V offset=O;V patch=O;float slip=0;bool bottomed=false;float camber=0,toe=0;float turn=0,spin=0,travel=0,load=0;};
 inline float suspensionLoad(float springRate,float travel,float normalSpeed,float massPerWheel,
@@ -99,6 +99,20 @@ struct Simulation {
  vector<int> marineParts;
  float wetVolume=0,propellerThrust=0,waterDepth=0,immersion=0;
  float ballastLitres=0,floodFraction=0,waterPowerKW=0,gasLoss=0;
+ bool depthHold=false,manualTrim=false;
+ float depthTarget=0,bowLitres=0,sternLitres=0,trimDegrees=0,pumpLps=0,floodLitres=0;
+ float neutralBallastLitres=0,usableBallastLitres=0;
+ V buoyancyCenter=O;
+ void toggleDepthHold(){
+  if(depthHold){depthHold=false;return;}
+  if(marineHull&&plan.watercraft.ballast>0&&space->waterEnabled&&WorldPhysics::pool(origin())){
+   depthTarget=clamp(waterDepth,.3f,5.5f);depthHold=true;manualTrim=false;
+  }
+ }
+ void adjustDepth(float metres){
+  if(!depthHold)toggleDepthHold();
+  if(depthHold)depthTarget=clamp(depthTarget+metres,.3f,5.5f);
+ }
  // This plan is immutable for one run. Cache installed counts independently
  // of wear. Only working parts contribute power and forces.
  array<int,Count> installed{};
@@ -276,6 +290,7 @@ struct Simulation {
   marineHull=Forge::configureWater(plan);
   if(marineHull){
    for(auto& p:plan.parts)if(p.forged()&&!p.group()&&p.forge.module>=5)marineParts.push_back(p.id);
+   prepareBallast();
    if(!host&&!site&&!spawnOverride&&!withRange)plan.zone=8;
   }
   if(!host){props=rangeProps(plan.zone);space->climate.towers=plan.zone==8||plan.zone==9;space->waterEnabled=space->climate.towers;}
@@ -757,6 +772,7 @@ struct Simulation {
   for(auto* b:wet.bodies){
    if(!b||b->isStaticOrKinematicObject())continue;
    V center=b->getCenterOfMassPosition();
+   if(auto* s=owner(b);s&&s->ordinaryWater(b,dt))continue;
    if(!WorldPhysics::pool(center))continue;
    V lo,hi;b->getAabb(lo,hi);
    float level=WorldPhysics::waterHeight(center,space->climate.time);
@@ -775,7 +791,7 @@ struct Simulation {
    V pressureCenter=center;
    pressureCenter.setY((lo.y()+min(hi.y(),level))*.5f);
    b->applyForce(Y*buoyancy,pressureCenter-center);
-   V current(.38f*sinf(space->climate.time*.43f),0,.22f);
+   V current=WorldPhysics::waterCurrent(center,space->climate.time);
    V relative=b->getLinearVelocity()-current;
    float drag=min(mass/max(dt,1.e-5f)*.7f,1000.f*sub*max(.01f,dims.x()*dims.z())*.38f*relative.length());
    b->applyCentralForce(-relative*drag);
@@ -798,6 +814,7 @@ struct Simulation {
   if(bench.running){if(!bench.samples)tow();c={};}
   ++tick;clock+=dt;stepWeapons(dt);auto b=links[0].body;
   V vel=b->getLinearVelocity();speed=vel.dot(base().getBasis()*-Z);
+  if(!marineHull){wetVolume=waterDepth=0;buoyancyCenter=origin();}
   if(plan.airshipVolume>0){
    float damage=0,weight=0;
    for(auto& p:plan.parts)if(p.group()==0&&!isWheel(p.k)){

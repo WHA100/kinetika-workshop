@@ -1,0 +1,6 @@
+part "Оправа кабины" {
+  material aluminum
+  geometry {
+    cylinder(width: 808, height: 808, length: 170, hollow: true, wall: 54)
+  }
+}

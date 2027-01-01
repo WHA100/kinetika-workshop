@@ -1,0 +1,7 @@
+part "Тайга B6" {
+  material aluminum
+  geometry {
+    engine(cylinders: 6, layout: boxer, bore: 112, stroke: 112,
+           compression: 14.4, rpm: 6400, boost: 1.64)
+  }
+}

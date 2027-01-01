@@ -1,0 +1,6 @@
+part "Вал 74" {
+  material steel
+  geometry {
+    cylinder(width: 74, height: 74, length: 790, hollow: true, wall: 5)
+  }
+}

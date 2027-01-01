@@ -1,0 +1,15 @@
+# Выберите корпус «Модуль 4,1 м» в каркасе.
+part "Секция 400 л" {
+  let halfGap = 1200
+  let rate = 72
+  material aluminum
+  geometry {
+    block(width: 730, height: 490, length: 1220,
+          hollow: true, wall: 4)
+  }
+  # Литры и расход одного насоса в л/с.
+  module ballast litres 400 pump rate
+  # По оси Z баки встанут в носу и на корме.
+  place(count: 2, axis: Z, step: halfGap * 2,
+        x: 0, y: -910, z: 0)
+}

@@ -1,0 +1,12 @@
+part "Руль Нерпы" {
+  # Полный размах равен двум консолям.
+  let halfSpan = 1260
+  let chord = 480
+  let gain = 145
+  material polymer
+  geometry {
+    block(width: 2 * halfSpan, height: 82,
+          length: chord, hollow: true, wall: 5)
+  }
+  module plane tune gain
+}

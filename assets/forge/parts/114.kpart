@@ -1,0 +1,6 @@
+part "Защита оси" {
+  material aluminum
+  geometry {
+    extrude(width: 1120, height: 120, length: 240, wall: 6)
+  }
+}

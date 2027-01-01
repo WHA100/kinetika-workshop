@@ -1,3 +1,49 @@
+// Short-lived screw wash, updated on simulation ticks so the trail holds
+// position when time is paused. It advects with the same current as the hull.
+struct WashDrop {V point,velocity; float life,radius;};
+vector<WashDrop> wash;
+unsigned washSeed=1931;
+void waterFX(){
+ if(wash.empty()&&(!sim->marineHull||abs(sim->propellerThrust)<1))return;
+ const float time=sim->space->climate.time,dt=1.f/120;
+ for(auto& d:wash){
+  d.life-=dt;
+  V drift=WorldPhysics::waterCurrent(d.point,time)+Y*.64f;
+  d.velocity+=(drift-d.velocity)*(dt*1.65f);
+  d.point+=d.velocity*dt;
+  if(!WorldPhysics::pool(d.point)||d.point.y()>WorldPhysics::waterHeight(d.point,time))d.life=0;
+ }
+ erase_if(wash,[](const auto& d){return d.life<=0;});
+ if(sim->tick%3||abs(sim->propellerThrust)<1)return;
+ auto rand01=[&](){washSeed=1664525u*washSeed+1013904223u;return (washSeed>>8)/16777216.f;};
+ for(int id:sim->marineParts){
+  if(wash.size()>=250)break;
+  const auto* p=sim->plan.find(id);
+  if(!p||p->forge.module!=7||sim->broken.count(id))continue;
+  auto t=sim->base()*p->local();
+  const float angle=2*PI*rand01(),sign=sim->propellerThrust<0?-1.f:1.f;
+  V radial=t.getBasis()*V(sinf(angle),cosf(angle),0);
+  V axial=sim->base().getBasis()*Z*sign;
+  V point=t.getOrigin()+radial*(p->size().x()*(.13f+.27f*rand01()))+axial*.08f;
+  if(!WorldPhysics::pool(point)||point.y()>WorldPhysics::waterHeight(point,time))continue;
+  float speed=clamp(sqrtf(abs(sim->propellerThrust)*.004f),.2f,9.f);
+  V velocity=axial*(speed*(.64f+.36f*rand01()))+radial*.62f;
+  wash.push_back({point,velocity,.62f+.6f*rand01(),.009f+.025f*rand01()});
+ }
+}
+void drawWash(){
+ if(wash.empty())return;
+ V normal=(vec(cam.position)-vec(cam.target)).normalized();
+ V right=vec(cam.up).cross(normal).normalized(),up=normal.cross(right);
+ for(auto& d:wash){
+  float r=d.radius*sat(d.life*5.f);
+  V a=d.point,b=a+right*r,c=a+up*r;
+  auto tone=rgb(0xd0ffff,int(165*sat(d.life*2)));
+  DrawTriangle3D(rv(a-up*r),rv(b),rv(c),tone);
+  DrawTriangle3D(rv(c),rv(a-right*r),rv(a-up*r),tone);
+  DrawLine3D(rv(c),rv(b),rgb(0xffffff,190));
+ }
+}
 struct Streak {V a,b;float t;};
 vector<Streak> tracks;
 map<int,V> previousPatch;
@@ -66,6 +112,7 @@ void atmosphere(){
   rlDrawRenderBatchActive();rlEnableBackfaceCulling();
  }
  rlDrawRenderBatchActive();rlDisableDepthMask();
+ drawWash();
  for(auto& mark:tracks){
   V side=(mark.b-mark.a).cross(Y);
   if(side.length2()<.00001f)continue;
@@ -88,6 +135,7 @@ void atmosphere(){
    p-=V(floorf(p.x()/30+.5)*30,floorf(p.y()/16+.5)*16,floorf(p.z()/30+.5)*30);
    p+=center;
    if(p.y()<.01||c.indoors(p)||(p-eye).length2()<.32f)continue;
+   if(WorldPhysics::pool(p)&&p.y()<WorldPhysics::waterHeight(p,c.time))continue;
    if(snow){
     p+=X*(.72f*sinf(j+c.time));
     DrawLine3D(rv(p),rv(p+Y*.055f),rgb(0xf1fbff,212));

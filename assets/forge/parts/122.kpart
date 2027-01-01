@@ -1,0 +1,14 @@
+part "Бак Нерпы" {
+  # Один бак. На лодке два независимых насоса.
+  let widthMm = 860
+  let lengthMm = 1600
+  let volume = 750
+  let rate = 140
+  material aluminum
+  geometry {
+    block(width: widthMm, height: 590, length: lengthMm,
+          hollow: true, wall: 5)
+  }
+  # Объём в литрах и расход насоса в л/с.
+  module ballast litres volume pump rate
+}

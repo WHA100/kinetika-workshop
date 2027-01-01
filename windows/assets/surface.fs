@@ -119,8 +119,9 @@ void main(){
    *(1.-smoothstep(3.,11.,aft))*wake*(1.-smoothstep(.2,2.,P.y-headPos.y));
   vec3 surface=mix(vec3(.015,.39,.51),vec3(.69,.88,.94),.2+.67*fres+.12*wave.x);
   surface*=.45+.55*climate.x;
-  if(eye.y<P.y)surface=mix(vec3(.017,.30,.40),vec3(.57,.89,.91),1.-fres);
-  float cover=eye.y<P.y?.69:.24;
+  float below=smoothstep(-.16,.16,basin(eye)+ripples(eye.xz)-eye.y);
+  surface=mix(surface,mix(vec3(.017,.30,.40),vec3(.57,.89,.91),1.-fres),below);
+  float cover=mix(.24,.69,below);
   frag=vec4(surface+vec3(glint*.8+foam),clamp(cover+.47*fres+glint+foam,.16,.94));
   return;
  }
@@ -363,6 +364,12 @@ void main(){
     result=mix(vec3(.045,.28,.34),vec3(.19,.62,.68),smoothstep(.481,.499,max(grid.x,grid.y)));
     float lane=abs(abs(P.x-570.)-4.);
     if(lane<.10)result=vec3(.93,.75,.30);
+    // Each chevron marks another five metres along the test lane.
+    float dx=abs(P.x-570.);
+    float dz=abs(mod(P.z+347.5-.55*dx,5.)-2.5);
+    if(dx<.96&&dz<.105)result=vec3(.8,.96,.89);
+    if(abs(P.x-570.)<4.&&abs(P.z+361.)<.30)
+     result=mix(vec3(.95,.57,.23),vec3(.92,.98,.95),step(.5,fract(P.x)));
    }else if(mode==1&&abs(n.y)<.2&&abs(fract(P.y)-.5)>.457){
     result=mix(vec3(.15,.80,.85),vec3(1.,.72,.24),step(.99,mod(P.y+.03,2.)));
    }

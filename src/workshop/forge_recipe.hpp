@@ -5,6 +5,12 @@ inline constexpr const char* materials[]={"","steel","aluminum","polymer","glass
 }
 #include "forge_parser.hpp"
 namespace Forge {
+inline void emitPattern(ostream& f,const ForgePattern& p){
+ if(!p.count)return;
+ f<<"  place(count: "<<p.count<<", axis: "<<"XYZ"[p.axis];
+ if(p.step)f<<", step: "<<p.step;
+ f<<", x: "<<p.x<<", y: "<<p.y<<", z: "<<p.z<<")\n";
+}
 inline Str fullRecipe(const ForgeSpec& value){
  auto s=value;normalize(s);
  ostringstream f;f.imbue(locale::classic());
@@ -18,8 +24,9 @@ inline Str fullRecipe(const ForgeSpec& value){
  for(auto& op:s.ops)f<<"  "<<(op.subtract?"subtract":"union")<<" "<<shapes[op.shape]
   <<" axis "<<"XYZ"[op.axis]<<" offset "<<op.x<<" "<<op.y<<" "<<op.z
   <<" width "<<op.width<<" height "<<op.height<<" length "<<op.length<<"\n";
- f<<" }\n module "<<s.module<<" tune "<<s.tune
-  <<"\n motor cylinders "<<s.cylinders<<" layout "<<s.layout<<" bore "<<s.bore<<" stroke "<<s.stroke
+ f<<" }\n module "<<s.module<<" tune "<<s.tune;
+ if(s.pump)f<<" pump "<<s.pump;
+ f<<"\n motor cylinders "<<s.cylinders<<" layout "<<s.layout<<" bore "<<s.bore<<" stroke "<<s.stroke
   <<" compression10 "<<s.compression<<" rpm "<<s.rpm<<" boost100 "<<s.boost<<"\n";
  if(s.grid||s.strength!=100||!s.thermal){
   f<<" physics { strength "<<s.strength<<" thermal "<<int(s.thermal);
@@ -27,6 +34,7 @@ inline Str fullRecipe(const ForgeSpec& value){
   f<<" }\n";
  }
  for(auto& c:s.connectors)f<<" connector "<<quoted(c.name)<<" { type "<<c.type<<" axis "<<"XYZ"[c.axis]<<" x "<<c.x<<" y "<<c.y<<" z "<<c.z<<" }\n";
+ emitPattern(f,s.pattern);
  f<<"}";
  return f.str();
 }
@@ -46,7 +54,12 @@ inline Str compact(const ForgeSpec& value){
   if(s.count!=6)f<<", count: "<<s.count;
  }
  f<<")\n  }\n";
- if(s.module>=2||s.tune!=100)f<<"  module "<<modules[s.module]<<" tune "<<s.tune<<"\n";
+ if(s.module>=2||s.tune!=100){
+  f<<"  module "<<modules[s.module]<<" tune "<<s.tune;
+  if(s.pump)f<<" pump "<<s.pump;
+  f<<"\n";
+ }
+ emitPattern(f,s.pattern);
  f<<"}";
  return f.str();
 }

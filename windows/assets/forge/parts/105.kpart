@@ -1,0 +1,6 @@
+part "Линза кабины" {
+  material glass
+  geometry {
+    cylinder(width: 680, height: 680, length: 138, hollow: true, wall: 20)
+  }
+}

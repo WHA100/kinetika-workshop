@@ -1,5 +1,6 @@
 #include "physics.hpp"
 #include "forge_catalog.hpp"
+#include "kpl_rows.hpp"
 #include <iostream>
 #include <set>
 namespace fs=std::filesystem;
@@ -114,19 +115,130 @@ static vector<ForgeSpec> recipes(){
  part("Киль Наутилуса",1,900,300,2900,9,1);
  part("Киль Сапфира",1,900,228,2800,9,1);
  part("Киль Кита",1,1600,369,2950,9,1);
+ // 85..87. Compact power plants for three different wheel and marine loads.
+ engine("Барс I4",4,0,96,98,116,5900,95);
+ engine("Тайга B6",6,2,112,112,144,6400,164);
+ engine("Маяк V8",8,1,118,110,147,5600,140);
+ // 88..93. Hulls and removable ballast cells, pump rates in L/s.
+ part("Капсула Искателя",0,1440,1440,4700,15,2,true,5);
+ part("Модуль 4,1 м",0,1120,1120,4100,12,2,true,5);
+ part("Поплавок Бобра",0,750,750,3600,9,3,true,5);
+ part("Секция 750 л",1,860,590,1590,5,2,true,6,750);list.back().pump=132;
+ part("Секция 400 л",1,730,490,1220,4,2,true,6,400);list.back().pump=72;list.back().pattern={2,2,2400,0,-910,0};
+ part("Быстрый бак 250 л",0,530,530,1220,4,2,true,6,250);list.back().pump=95;
+ // 94..102. Shafts, stabilisers and low-mounted trim weights.
+ for(int i=0;i<2;++i){
+  int diameter=i?510:960;
+  part(i?"Винт мелководный":"Винт тяговый 960",0,145,145,174,6,2,false,7,i?95:140);
+  list.back().ops={{1,2,0,0,0,diameter,90,52,false},{1,2,0,0,0,90,diameter,52,false}};
+ }
+ part("Короб руля",1,2040,92,425,5,3,true,8,121);
+ part("Плоскость 1,4 м",1,1430,76,330,4,2,true,8,98);
+ part("Киль Искателя",1,850,308,2600,5,1);
+ part("Киль Модуля",1,750,204,2250,5,1);
+ part("Кольцо винта 1,1 м",0,1110,1110,260,22,3,true);
+ part("Кольцо винта 580",0,580,580,160,17,2,true);
+ part("Вал 74",0,74,74,790,5,1,true);
+ // 103..109. Observation ports and a cabin with an opening.
+ part("Смотровой конус",7,1440,1440,950,10,3,true);
+ part("Линза кабины",0,680,680,138,20,4,true);
+ part("Оправа кабины",0,808,808,170,54,2,true);
+ part("Рубка с проёмом",1,680,640,1040,7,3,true);
+ list.back().ops={{1,0,0,74,-54,900,272,624,true}};
+ part("Лыжа посадочная",1,94,83,2270,6,2,true);
+ part("Перо киля",2,362,105,647,10,3);
+ part("Призма 750",7,750,750,620,7,3,true);
+ // 110..118. Modules for a scratch-built rolling chassis.
+ part("Платформа Луч",1,1080,110,2950,5,2,true);
+ part("Распорка 2,3 м",1,2300,105,130,5,2,true);
+ part("Кронштейн стойки",1,210,120,178,6,2);
+ list.back().ops={{0,0,0,12,0,76,76,260,true}};
+ part("Защита оси",2,1120,120,240,6,2);
+ part("Стойка турист",0,115,115,524,7,2,true,3,118);
+ part("Понижающая пара",3,242,242,210,10,1,true,2,185);
+ part("Подножка",6,244,64,1140,6,2,false,0,100,10);
+ part("Трапециевидный нос",7,1080,1080,960,6,3,true);
+ part("Дуга багажника",4,66,66,490,4,2,true);
+ part("Нижняя защита",1,880,42,1970,5,1);
  // Read the same text that the player edits. Retain the compact spelling
  // when it describes all parameters exactly, including defaults.
  for(auto& spec:list){
   ForgeSpec parsed;Str error;
   if(Forge::decode(Forge::compact(spec),parsed,error)&&spec==parsed)spec=std::move(parsed);
  }
+ // The kit lesson is itself the source of the two-cell installation.
+ const Str lesson=R"kpl(# Выберите корпус «Модуль 4,1 м» в каркасе.
+part "Секция 400 л" {
+  let halfGap = 1200
+  let rate = 72
+  material aluminum
+  geometry {
+    block(width: 730, height: 490, length: 1220,
+          hollow: true, wall: 4)
+  }
+  # Литры и расход одного насоса в л/с.
+  module ballast litres 400 pump rate
+  # По оси Z баки встанут в носу и на корме.
+  place(count: 2, axis: Z, step: halfGap * 2,
+        x: 0, y: -910, z: 0)
+})kpl";
+ ForgeSpec parsed;Str error;
+ if(!Forge::decode(lesson,parsed,error))throw runtime_error(error);
+ check(parsed==list[92],"lesson and cell differ");list[92]=parsed;
+ // Edit the actual author text. All three examples are installed on Nerpa.
+ auto lessonPart=[&](const Str& text){
+  ForgeSpec s;Str why;
+  if(!Forge::decode(text,s,why))throw runtime_error(why);
+  check(s.source==text,"lost lesson text");
+  list.push_back(std::move(s));
+ };
+ lessonPart(R"kpl(part "Корпус Нерпы" {
+  # Диаметр задаёт сразу ширину и высоту в мм.
+  let diameter = 1460
+  let lengthMm = 4700
+  let wallMm = 16
+  material aluminum
+  geometry {
+    cylinder(width: diameter, height: diameter,
+             length: lengthMm, hollow: true, wall: wallMm)
+  }
+  # Толще стенка — тяжелее лодка.
+  module hull
+})kpl");
+ lessonPart(R"kpl(part "Бак Нерпы" {
+  # Один бак. На лодке два независимых насоса.
+  let widthMm = 860
+  let lengthMm = 1600
+  let volume = 750
+  let rate = 140
+  material aluminum
+  geometry {
+    block(width: widthMm, height: 590, length: lengthMm,
+          hollow: true, wall: 5)
+  }
+  # Объём в литрах и расход насоса в л/с.
+  module ballast litres volume pump rate
+})kpl");
+ lessonPart(R"kpl(part "Руль Нерпы" {
+  # Полный размах равен двум консолям.
+  let halfSpan = 1260
+  let chord = 480
+  let gain = 145
+  material polymer
+  geometry {
+    block(width: 2 * halfSpan, height: 82,
+          length: chord, hollow: true, wall: 5)
+  }
+  module plane tune gain
+})kpl");
  return list;
 }
 static const vector<Str> fleetNames={
  "Наутилус · V12","Сапфир · два корпуса","Кит · B16",
  "Оса · карт B2","Песчаный краб · 6×6","Феникс · два V8","Акула · драгстер V16",
  "Иней · купе B6","Геккон · ралли I5","Скат · крылья V12","Базальт · тягач I6",
- "Горизонт · прототип B16","Смерч · багги V10","Гелиос · V16"
+ "Горизонт · прототип B16","Смерч · багги V10","Гелиос · V16",
+ "Искатель · V8","Модуль · каркас","Бобр · амфибия","Луч · шасси I4","Модуль · готовый","Нерпа · параметры"
 };
 static Plan vehicle(int i,const vector<ForgeSpec>& all){
  Plan p;const auto I=Q::getIdentity();
@@ -184,6 +296,94 @@ static Plan vehicle(int i,const vector<ForgeSpec>& all){
   p.add(Seat,{0,top-.10f,-.16f},6);
   p.add(TankXL,{0,y,-.87f},6);
   check(Forge::configureWater(p),"no sealed hull");
+  return p;
+ }
+ if(i==18){
+  auto kit=vehicle(15,all);
+  auto sample=make(all[92]);
+  auto anchor=kit.parts.front().id;
+  auto row=Forge::layout(kit,anchor,sample);
+  check(row.ready(),"cannot install pair: "+row.error);
+  check(Forge::installRow(kit,anchor,sample),"cannot install two KPL ballast cells");
+  check(Forge::configureWater(kit)&&kit.watercraft.ballast==800,"template ballast");
+  return kit;
+ }
+ if(i==14||i==15||i==19){
+  const bool kit=i==15,nerpa=i==19;
+  p.preset(4);p.zone=8;
+  const int paint=kit?7:nerpa?0:2;const float y=1.16f,l=kit?2.05f:2.35f;
+  add(kit?89:nerpa?120:88,{0,y,0},paint);
+  add(kit?99:98,{0,y-(kit?.33f:.45f),0},6);
+  add(kit?86:87,{0,y,kit?.61f:.85f},6);
+  add(kit?95:94,{0,y-.20f,l+.39f},1);add(kit?101:100,{0,y-.20f,l+.39f},6);
+  add(102,{0,y-.20f,l+.09f},6);
+  add(kit?97:nerpa?122:96,{0,y,l-.39f},6);
+  add(nerpa?122:96,{0,y,-l+.34f},paint);
+  if(!kit){
+   for(int sign:{-1,1}){
+    add(nerpa?121:91,{0,y,sign*1.2f},6);
+    if(nerpa){
+     add(75,{0,y,sign*1.58f},5);
+     add(74,{sign*.714f,y,.85f},6,Q(Y,PI/2));
+     add(74,{sign*.714f,y,-.85f},6,Q(Y,PI/2));
+    }
+    add(107,{sign*.53f,y-.71f,0},6);
+    add(79,{sign*.56f,y-.13f,-l-.16f},1,Q(Y,PI));
+    add(108,{sign*.44f,y+.55f,l-.31f},paint,Q(Z,sign*1.03f));
+   }
+   add(103,{0,y,-l-.475f},paint,Q(Y,PI));
+   add(104,{0,y,-l-1.01f},3);add(105,{0,y,-l-1.f},6);
+   add(106,{0,y+.97f,-.08f},paint);
+   if(nerpa){
+    add(78,{0,y+1.71f,.15f},6,Q(X,-PI/2));
+    add(79,{0,y+2.18f,.06f},1,Q(Y,PI));
+   }
+  }else{
+   add(104,{0,y,-l-.07f},3);add(105,{0,y,-l-.07f},6);
+   for(float sign:{-1.f,1.f})add(107,{sign*.33f,y-.54f,0},6);
+  }
+  p.add(Seat,{0,y+(kit?.25f:.67f),-.24f},6);
+  p.add(Tank,{0,y,-.87f},6);
+  check(Forge::configureWater(p),"no sealed hull");
+  return p;
+ }
+ if(i==16){
+  // The pontoons carry the axle bridges. Neither road grip nor propulsion
+  // is faked by switching the chassis when it is lowered into the pool.
+  p.preset(4);p.zone=1;
+  for(float sign:{-1.f,1.f}){
+   float x=sign*.83f;
+   add(90,{x,.87f,0},2);add(109,{x,.87f,-2.11f},2,Q(Y,PI));
+   add(95,{x,.71f,1.98f},1);add(101,{x,.71f,1.98f},6);
+   add(116,{x,1.28f,0},6);
+   for(float z:{-1.15f,1.15f}){
+    p.add(DesertWheel,{sign*1.48f,defs[DesertWheel].size.y()*.5f,z},6);
+    p.parts.back().mode=z<0?4:1;
+    add(114,{sign*1.19f,.86f,z},1,Q(X,PI/2));
+   }
+   add(111,{0,1.12f,sign*1.15f},6);
+  }
+  add(119,{0,.52f,0},6);
+  add(110,{0,1.21f,0},2);add(115,{0,.93f,.62f},6);add(86,{0,1.46f,1.07f},6);
+  add(25,{0,1.85f,-.55f},6,Q(X,-.2f));add(27,{0,1.39f,-1.23f},1);
+  p.add(Seat,{0,1.72f,.08f},1);p.add(Tank,{0,1.41f,-.88f},6);
+  check(Forge::configureWater(p),"missing pontoons");
+  return p;
+ }
+ if(i==17){
+  p.preset(4);p.zone=1;
+  add(110,{0,.55f,0},3);
+  for(float side:{-1.f,1.f}){
+   add(111,{0,.52f,side*1.08f},6);
+   for(float z:{-1.08f,1.08f}){
+    p.add(Slick,{side*1.18f,defs[Slick].size.y()*.5f,z},1);
+    p.parts.back().mode=z<0?4:1;
+    add(112,{side*.91f,.64f,z},3);
+    add(114,{side*.91f,.68f,z},6,Q(X,PI/2));
+   }
+  }
+  add(85,{0,.95f,1.03f},1);add(115,{0,.73f,.57f},6);add(113,{0,.57f,-1.36f},3);
+  p.add(Seat,{0,1.f,.03f},6);p.add(Tank,{0,.78f,-.86f},6);
   return p;
  }
  i-=3;
@@ -327,7 +527,32 @@ static void runFleet(bool fresh){
   }
   check(count==(i==5?2:1),"motor count");
   V start=run.origin();auto fuel=run.litres;
-  if(i<3){
+  if(i==15){
+   check(plan.watercraft.ballast==0,"empty kit");
+   auto sample=make(fresh?all[92]:Forge::catalog().at(92));
+   auto anchor=plan.parts.front().id;
+   check(Forge::installRow(plan,anchor,sample)&&Forge::configureWater(plan),"finish kit using saved recipe");
+   auto built=vehicle(18,all);
+   check(abs(plan.mass()-built.mass())<.05f&&plan.parts.size()==built.parts.size(),"kit state");
+   for(auto& part:plan.parts){
+    auto old=built.find(part.id);
+    check(old&&(part.p-old->p).length()<.001f&&part.forge==old->forge,"kit geometry");
+   }
+   Controls forward;forward.gas=.5f;
+   for(int k=0;k<200;++k)run.step(forward,1.f/120);
+   cout<<"Модуль without tanks "<<run.propellerThrust<<" N, "<<start.z()-run.origin().z()<<" m"<<endl;
+   check(run.propellerThrust>0&&start.z()-run.origin().z()>.4f,"floating kit");
+   continue;
+  }
+  if(i==19){
+   int examples=0;
+   for(auto& part:plan.parts)if(part.forged()&&part.forge.name.find("Нерпы")!=Str::npos){
+    check(part.forge.source.find("let ")!=Str::npos&&part.forge.source==expected.find(part.id)->forge.source,"parameter source lost");
+    ++examples;
+   }
+   check(examples==5&&plan.watercraft.ballast==1500,"Nerpa equipment");
+  }
+  if(i<3||i==14||i==18||i==19){
    Controls dive;dive.down=1;
    auto advance=[&](Controls c,int n){for(int k=0;k<n;++k)run.step(c,1.f/120);};
    float dis=run.plan.watercraft.displacement;
@@ -341,6 +566,21 @@ static void runFleet(bool fresh){
    Controls rise;rise.lift=1;advance(rise,720);advance({},420);
    cout<<" | "<<initial<<" -> "<<maxDepth<<" -> "<<run.waterDepth<<" m, forward "<<move<<" m / "<<thrust<<" N, yaw "<<axis.x()<<", pitch change "<<(axis.y()-beforePitch)<<", wet "<<run.immersion<<endl;
    check(run.marineHull&&maxDepth>initial+1.0f&&run.waterDepth<maxDepth-.8f&&thrust>0&&move>.3f&&abs(axis.x())>.02f&&axis.y()<beforePitch-.02f&&run.litres<fuel,"dive and resurface "+fleetNames[i]);
+   continue;
+  }
+  if(i==16){
+   Controls gas;gas.gas=.58f;gas.turn=.5f;
+   for(int j=0;j<390;++j)run.step(j<240?Controls{}:gas,1.f/120);
+   float thrust=run.propellerThrust,move=start.z()-run.origin().z();
+   V axis=run.base().getBasis()*Z;
+   cout<<"Бобр afloat "<<run.immersion<<" wet, "<<thrust<<" N, "<<move<<" m, yaw "<<axis.x()<<endl;
+   check(thrust>0&&move>.3f&&abs(axis.x())>.02f&&run.immersion>.05f&&run.immersion<1,"amphibious pilot");
+   V pad=spawnPoint(1);
+   Simulation road(plan,false,nullptr,pos(),0,&pad);
+   auto from=road.origin();
+   for(int j=0;j<360;++j)road.step(gas,1.f/120);
+   cout<<"Бобр land "<<(road.origin()-from).length()<<" m, yaw "<<(road.base().getBasis()*Z).x()<<endl;
+   check((road.origin()-from).length()>2.f&&abs((road.base().getBasis()*Z).x())>.04f&&road.litres<fuel,"amphibious road");
    continue;
   }
   Controls drive;drive.gas=1;float lift=0;

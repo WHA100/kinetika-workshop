@@ -1,0 +1,13 @@
+part "Корпус Нерпы" {
+  # Диаметр задаёт сразу ширину и высоту в мм.
+  let diameter = 1460
+  let lengthMm = 4700
+  let wallMm = 16
+  material aluminum
+  geometry {
+    cylinder(width: diameter, height: diameter,
+             length: lengthMm, hollow: true, wall: wallMm)
+  }
+  # Толще стенка — тяжелее лодка.
+  module hull
+}

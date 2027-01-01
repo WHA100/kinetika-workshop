@@ -1,0 +1,6 @@
+part "Трапециевидный нос" {
+  material polymer
+  geometry {
+    loft(width: 1080, height: 1080, length: 960, hollow: true, wall: 6)
+  }
+}

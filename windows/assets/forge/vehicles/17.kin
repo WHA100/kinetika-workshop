@@ -1,0 +1,85 @@
+KINETIKA6 4 28 1 1 1 0 1 0 0
+1 144 0 2 0 -0.82999998 0.87 0 0 0 0 1 1 1 1
+2 144 0 2 0 -0.82999998 0.87 -2.1099999 0 1 0 -4.3711388e-08 1 1 1
+3 144 0 1 0 -0.82999998 0.70999998 1.98 0 0 0 1 1 1 1
+4 144 0 6 0 -0.82999998 0.70999998 1.98 0 0 0 1 1 1 1
+5 144 0 6 0 -0.82999998 1.28 0 0 0 0 1 1 1 1
+6 103 0 6 4 -1.48 0.56 -1.15 0 0 0 1 1 1 1
+7 144 0 1 0 -1.1900001 0.86000001 -1.15 0.70710677 0 0 0.70710677 1 1 1
+8 103 0 6 1 -1.48 0.56 1.15 0 0 0 1 1 1 1
+9 144 0 1 0 -1.1900001 0.86000001 1.15 0.70710677 0 0 0.70710677 1 1 1
+10 144 0 6 0 0 1.12 -1.15 0 0 0 1 1 1 1
+11 144 0 2 0 0.82999998 0.87 0 0 0 0 1 1 1 1
+12 144 0 2 0 0.82999998 0.87 -2.1099999 0 1 0 -4.3711388e-08 1 1 1
+13 144 0 1 0 0.82999998 0.70999998 1.98 0 0 0 1 1 1 1
+14 144 0 6 0 0.82999998 0.70999998 1.98 0 0 0 1 1 1 1
+15 144 0 6 0 0.82999998 1.28 0 0 0 0 1 1 1 1
+16 103 0 6 4 1.48 0.56 -1.15 0 0 0 1 1 1 1
+17 144 0 1 0 1.1900001 0.86000001 -1.15 0.70710677 0 0 0.70710677 1 1 1
+18 103 0 6 1 1.48 0.56 1.15 0 0 0 1 1 1 1
+19 144 0 1 0 1.1900001 0.86000001 1.15 0.70710677 0 0 0.70710677 1 1 1
+20 144 0 6 0 0 1.12 1.15 0 0 0 1 1 1 1
+21 144 0 6 0 0 0.51999998 0 0 0 0 1 1 1 1
+22 144 0 2 0 0 1.21 0 0 0 0 1 1 1 1
+23 144 0 6 0 0 0.93000001 0.62 0 0 0 1 1 1 1
+24 144 0 6 0 0 1.46 1.0700001 0 0 0 1 1 1 1
+25 144 0 6 0 0 1.85 -0.55000001 -0.099833421 -0 -0 0.99500418 1 1 1
+26 144 0 1 0 0 1.39 -1.23 0 0 0 1 1 1 1
+27 2 0 1 0 0 1.72 0.079999998 0 0 0 1 1 1 1
+28 6 0 6 0 0 1.41 -0.88 0 0 0 1 1 1 1
+E 0
+D 1 1 0
+F 0
+R 2 3.1446524 0
+G 0
+V 0
+L 0
+Q 0
+Z 9.8100004 1 1
+Y 0 0 0 16 30 80
+N 0 0 0 0.80000001 120 50 50
+A 0 0 30 0.34999999
+K2 1 184 part "Поплавок Бобра" {%0A  material polymer%0A  geometry {%0A    cylinder(width: 750, height: 750, length: 3600, hollow: true, wall: 9)%0A  }%0A  module hull tune 100%0A}
+K2 2 143 part "Призма 750" {%0A  material polymer%0A  geometry {%0A    loft(width: 750, height: 750, length: 620, hollow: true, wall: 7)%0A  }%0A}
+K2 3 391 part "Винт мелководный" {%0A material aluminum%0A geometry {%0A  cylinder width 145 height 145 length 174 wall 6 hollow 0 count 6%0A  union block axis Z offset 0 0 0 width 510 height 90 length 52%0A  union block axis Z offset 0 0 0 width 90 height 510 length 52%0A }%0A module 7 tune 95%0A motor cylinders 8 layout 0 bore 86 stroke 86 compression10 100 rpm 7000 boost100 0%0A}
+K2 4 160 part "Кольцо винта 580" {%0A  material aluminum%0A  geometry {%0A    cylinder(width: 580, height: 580, length: 160, hollow: true, wall: 17)%0A  }%0A}
+K2 5 142 part "Подножка" {%0A  material aluminum%0A  geometry {%0A    array(width: 244, height: 64, length: 1140, wall: 6, count: 10)%0A  }%0A}
+K2 7 184 part "Стойка турист" {%0A  material aluminum%0A  geometry {%0A    cylinder(width: 115, height: 115, length: 524, hollow: true, wall: 7)%0A  }%0A  module spring tune 118%0A}
+K2 9 184 part "Стойка турист" {%0A  material aluminum%0A  geometry {%0A    cylinder(width: 115, height: 115, length: 524, hollow: true, wall: 7)%0A  }%0A  module spring tune 118%0A}
+K2 10 153 part "Распорка 2,3 м" {%0A  material aluminum%0A  geometry {%0A    block(width: 2300, height: 105, length: 130, hollow: true, wall: 5)%0A  }%0A}
+K2 11 184 part "Поплавок Бобра" {%0A  material polymer%0A  geometry {%0A    cylinder(width: 750, height: 750, length: 3600, hollow: true, wall: 9)%0A  }%0A  module hull tune 100%0A}
+K2 12 143 part "Призма 750" {%0A  material polymer%0A  geometry {%0A    loft(width: 750, height: 750, length: 620, hollow: true, wall: 7)%0A  }%0A}
+K2 13 391 part "Винт мелководный" {%0A material aluminum%0A geometry {%0A  cylinder width 145 height 145 length 174 wall 6 hollow 0 count 6%0A  union block axis Z offset 0 0 0 width 510 height 90 length 52%0A  union block axis Z offset 0 0 0 width 90 height 510 length 52%0A }%0A module 7 tune 95%0A motor cylinders 8 layout 0 bore 86 stroke 86 compression10 100 rpm 7000 boost100 0%0A}
+K2 14 160 part "Кольцо винта 580" {%0A  material aluminum%0A  geometry {%0A    cylinder(width: 580, height: 580, length: 160, hollow: true, wall: 17)%0A  }%0A}
+K2 15 142 part "Подножка" {%0A  material aluminum%0A  geometry {%0A    array(width: 244, height: 64, length: 1140, wall: 6, count: 10)%0A  }%0A}
+K2 17 184 part "Стойка турист" {%0A  material aluminum%0A  geometry {%0A    cylinder(width: 115, height: 115, length: 524, hollow: true, wall: 7)%0A  }%0A  module spring tune 118%0A}
+K2 19 184 part "Стойка турист" {%0A  material aluminum%0A  geometry {%0A    cylinder(width: 115, height: 115, length: 524, hollow: true, wall: 7)%0A  }%0A  module spring tune 118%0A}
+K2 20 153 part "Распорка 2,3 м" {%0A  material aluminum%0A  geometry {%0A    block(width: 2300, height: 105, length: 130, hollow: true, wall: 5)%0A  }%0A}
+K2 21 128 part "Нижняя защита" {%0A  material steel%0A  geometry {%0A    block(width: 880, height: 42, length: 1970)%0A  }%0A}
+K2 22 156 part "Платформа Луч" {%0A  material aluminum%0A  geometry {%0A    block(width: 1080, height: 110, length: 2950, hollow: true, wall: 5)%0A  }%0A}
+K2 23 183 part "Понижающая пара" {%0A  material steel%0A  geometry {%0A    revolve(width: 242, height: 242, length: 210, hollow: true, wall: 10)%0A  }%0A  module gear tune 185%0A}
+K2 24 191 part "Тайга B6" {%0A  material aluminum%0A  geometry {%0A    engine(cylinders: 6, layout: boxer, bore: 112, stroke: 112,%0A           compression: 14.4, rpm: 6400, boost: 1.64)%0A  }%0A}
+K2 25 137 part "Окно пилота" {%0A  material polymer%0A  geometry {%0A    boolean(width: 800, height: 540, length: 54, wall: 38)%0A  }%0A}
+K2 26 147 part "Интеркулер 9" {%0A  material aluminum%0A  geometry {%0A    array(width: 990, height: 100, length: 430, wall: 8, count: 9)%0A  }%0A}
+M 1 3
+M 2 3
+M 3 2
+M 4 2
+M 5 2
+M 7 2
+M 9 2
+M 10 2
+M 11 3
+M 12 3
+M 13 2
+M 14 2
+M 15 2
+M 17 2
+M 19 2
+M 20 2
+M 21 1
+M 22 2
+M 23 1
+M 24 2
+M 25 3
+M 26 2

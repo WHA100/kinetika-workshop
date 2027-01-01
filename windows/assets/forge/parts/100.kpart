@@ -1,0 +1,6 @@
+part "Киль Модуля" {
+  material steel
+  geometry {
+    block(width: 750, height: 204, length: 2250)
+  }
+}

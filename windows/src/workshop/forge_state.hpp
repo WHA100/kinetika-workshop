@@ -1,6 +1,9 @@
 #pragma once
 #include "forge_catalog.hpp"
 #include "kpl_insert.hpp"
+#include "kpl_patch.hpp"
+#include "kpl_variables.hpp"
+#include "kpl_rows.hpp"
 #include "kpl_lessons.hpp"
 
 struct ForgeState {
@@ -11,8 +14,10 @@ struct ForgeState {
  Str message;
  ForgeSpec spec{},built{};
  Part sample;
- ForgeText name;
+ ForgeText name,query;
+ bool searching=false;
  KplText code;
+ KplVariables variables;
  int issue=0,lesson=0;
  Str error,checked;
  bool validCode=false,snippets=false;
@@ -30,9 +35,11 @@ struct ForgeState {
   ForgeSpec next;
   validCode=Forge::decode(checked,next,error,&issue);
   if(validCode){
+   if(!built.pattern.count&&next.pattern.count)mounts=false;
    spec=next;name.set(spec.name);refresh();
    validCode=sample.forged();dirty=false;
   }
+  variables.update(checked,validCode);
   if(!validCode){
    dirty=true;issue=max(1,issue);
    if(error.empty())error="Не удалось построить цельную деталь.";

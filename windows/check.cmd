@@ -16,6 +16,7 @@ pushd "%out%" || exit /b 2
 set /a failed=0,passed=0 >nul
 pushd "%game%" || exit /b 2
 call :run ForgeFleet
+call :run KplPatterns
 popd
 for %%t in (mirrorAndBalance customCompoundPhysics generatedProfilePhysics hollowProfilePhysics proceduralWorkshop temperatureDiagnostics editor haul shared debris mass) do call :run InteractionTests %%t
 call :run ThermalTests

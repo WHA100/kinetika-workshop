@@ -1,0 +1,6 @@
+part "Киль Искателя" {
+  material steel
+  geometry {
+    block(width: 850, height: 308, length: 2600)
+  }
+}

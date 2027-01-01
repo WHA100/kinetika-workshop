@@ -1,0 +1,6 @@
+part "Перо киля" {
+  material polymer
+  geometry {
+    extrude(width: 362, height: 105, length: 647, wall: 10)
+  }
+}

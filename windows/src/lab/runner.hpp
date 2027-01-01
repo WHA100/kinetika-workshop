@@ -54,7 +54,7 @@ bool crash(const fs::path& out,Plan p,int kmh,int pattern,UI& ui,Renderer& r){
  vector<float> history;
  auto& params=s.world.getSolverInfo();
  auto solver=output(out/"solver.json");
- solver<<"{\n\"version\":\"2.34\",\"dt_s\":0.008333333333333333,\"substeps_chassis\":4,\"sweeps_chassis\":4,\"sweeps_skin\":2,\"sweeps_pad\":5,"
+ solver<<"{\n\"version\":\"2.36\",\"dt_s\":0.008333333333333333,\"substeps_chassis\":4,\"sweeps_chassis\":4,\"sweeps_skin\":2,\"sweeps_pad\":5,"
        <<"\"bullet_version\":"<<btGetVersion()<<",\"iterations\":"<<params.m_numIterations<<",\"erp\":"<<params.m_erp<<",\"split_impulse\":"<<int(params.m_splitImpulse)
        <<",\"gravity_mps2\":"<<s.world.getGravity().y()<<",\"wind_mps\":0,\"design\":"<<p.design<<",\"parts\":"<<p.parts.size()
        <<",\"nodes\":"<<s.nodesCount()<<",\"initial_bonds\":"<<s.beamCount()<<",\"speed_kmh\":"<<kmh<<",\"pattern\":"<<pattern
@@ -180,7 +180,7 @@ int run(int argc,char** argv,fs::path cwd){
   if(fs::exists("source"))fs::copy("source",dir/"source",fs::copy_options::recursive);
   if(fs::exists("LAB.md"))fs::copy_file("LAB.md",dir/"LAB.md");
   report(dir,ok);
-  output(dir/"result.json")<<"{\"version\":\"2.34\",\"mode\":\""<<mode<<"\",\"pass\":"<<int(ok)<<"}\n";
+  output(dir/"result.json")<<"{\"version\":\"2.36\",\"mode\":\""<<mode<<"\",\"pass\":"<<int(ok)<<"}\n";
   status(dir,ok?"Готово":"Есть отклонения");
   cout<<dir.string()<<"\n";return ok?0:3;
  }catch(const exception& e){status(dir,"Ошибка записи");output(dir/"error.txt")<<e.what()<<"\n";throw;}

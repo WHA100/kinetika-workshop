@@ -1,0 +1,75 @@
+KINETIKA6 4 22 8 1 1 0 1 0 0
+1 144 0 2 0 0 1.16 0 0 0 0 1 1 1 1
+2 144 0 6 0 0 0.70999998 0 0 0 0 1 1 1 1
+3 144 0 6 0 0 1.16 0.85000002 0 0 0 1 1 1 1
+4 144 0 1 0 0 0.95999998 2.7399998 0 0 0 1 1 1 1
+5 144 0 6 0 0 0.95999998 2.7399998 0 0 0 1 1 1 1
+6 144 0 6 0 0 0.95999998 2.4399998 0 0 0 1 1 1 1
+7 144 0 6 0 0 1.16 1.9599999 0 0 0 1 1 1 1
+8 144 0 2 0 0 1.16 -2.01 0 0 0 1 1 1 1
+9 144 0 6 0 0 1.16 -1.2 0 0 0 1 1 1 1
+10 144 0 6 0 -0.52999997 0.44999999 0 0 0 0 1 1 1 1
+11 144 0 1 0 -0.56 1.03 -2.51 0 1 0 -4.3711388e-08 1 1 1
+12 144 0 2 0 -0.44 1.71 2.04 -0 -0 -0.49253485 0.87029272 1 1 1
+13 144 0 6 0 0 1.16 1.2 0 0 0 1 1 1 1
+14 144 0 6 0 0.52999997 0.44999999 0 0 0 0 1 1 1 1
+15 144 0 1 0 0.56 1.03 -2.51 0 1 0 -4.3711388e-08 1 1 1
+16 144 0 2 0 0.44 1.71 2.04 0 0 0.49253485 0.87029272 1 1 1
+17 144 0 2 0 0 1.16 -2.8249998 0 1 0 -4.3711388e-08 1 1 1
+18 144 0 3 0 0 1.16 -3.3599999 0 0 0 1 1 1 1
+19 144 0 6 0 0 1.16 -3.3499999 0 0 0 1 1 1 1
+20 144 0 2 0 0 2.1300001 -0.079999998 0 0 0 1 1 1 1
+21 2 0 6 0 0 1.8299999 -0.23999999 0 0 0 1 1 1 1
+22 6 0 6 0 0 1.16 -0.87 0 0 0 1 1 1 1
+E 0
+D 1 1 0
+F 0
+R 2 7.5672898 1500
+G 0
+V 0
+L 0
+Q 0
+Z 9.8100004 1 1
+Y 0 0 0 16 30 80
+N 0 0 0 0.80000001 120 50 50
+A 0 0 30 0.34999999
+K2 1 192 part "Капсула Искателя" {%0A  material aluminum%0A  geometry {%0A    cylinder(width: 1440, height: 1440, length: 4700, hollow: true, wall: 15)%0A  }%0A  module hull tune 100%0A}
+K2 2 129 part "Киль Искателя" {%0A  material steel%0A  geometry {%0A    block(width: 850, height: 308, length: 2600)%0A  }%0A}
+K2 3 184 part "Маяк V8" {%0A  material aluminum%0A  geometry {%0A    engine(cylinders: 8, layout: V, bore: 118, stroke: 110,%0A           compression: 14.7, rpm: 5600, boost: 1.4)%0A  }%0A}
+K2 4 388 part "Винт тяговый 960" {%0A material aluminum%0A geometry {%0A  cylinder width 145 height 145 length 174 wall 6 hollow 0 count 6%0A  union block axis Z offset 0 0 0 width 960 height 90 length 52%0A  union block axis Z offset 0 0 0 width 90 height 960 length 52%0A }%0A module 7 tune 140%0A motor cylinders 8 layout 0 bore 86 stroke 86 compression10 100 rpm 7000 boost100 0%0A}
+K2 5 164 part "Кольцо винта 1,1 м" {%0A  material polymer%0A  geometry {%0A    cylinder(width: 1110, height: 1110, length: 260, hollow: true, wall: 22)%0A  }%0A}
+K2 6 136 part "Вал 74" {%0A  material steel%0A  geometry {%0A    cylinder(width: 74, height: 74, length: 790, hollow: true, wall: 5)%0A  }%0A}
+K2 7 173 part "Короб руля" {%0A  material polymer%0A  geometry {%0A    block(width: 2040, height: 92, length: 425, hollow: true, wall: 5)%0A  }%0A  module plane tune 121%0A}
+K2 8 173 part "Короб руля" {%0A  material polymer%0A  geometry {%0A    block(width: 2040, height: 92, length: 425, hollow: true, wall: 5)%0A  }%0A  module plane tune 121%0A}
+K2 9 186 part "Секция 750 л" {%0A  material aluminum%0A  geometry {%0A    block(width: 860, height: 590, length: 1590, hollow: true, wall: 5)%0A  }%0A  module ballast tune 750 pump 132%0A}
+K2 10 157 part "Лыжа посадочная" {%0A  material aluminum%0A  geometry {%0A    block(width: 94, height: 83, length: 2270, hollow: true, wall: 6)%0A  }%0A}
+K2 11 164 part "Глубинный прожектор" {%0A  material polymer%0A  geometry {%0A    loft(width: 280, height: 280, length: 380, hollow: true, wall: 9)%0A  }%0A}
+K2 12 134 part "Перо киля" {%0A  material polymer%0A  geometry {%0A    extrude(width: 362, height: 105, length: 647, wall: 10)%0A  }%0A}
+K2 13 186 part "Секция 750 л" {%0A  material aluminum%0A  geometry {%0A    block(width: 860, height: 590, length: 1590, hollow: true, wall: 5)%0A  }%0A  module ballast tune 750 pump 132%0A}
+K2 14 157 part "Лыжа посадочная" {%0A  material aluminum%0A  geometry {%0A    block(width: 94, height: 83, length: 2270, hollow: true, wall: 6)%0A  }%0A}
+K2 15 164 part "Глубинный прожектор" {%0A  material polymer%0A  geometry {%0A    loft(width: 280, height: 280, length: 380, hollow: true, wall: 9)%0A  }%0A}
+K2 16 134 part "Перо киля" {%0A  material polymer%0A  geometry {%0A    extrude(width: 362, height: 105, length: 647, wall: 10)%0A  }%0A}
+K2 17 159 part "Смотровой конус" {%0A  material polymer%0A  geometry {%0A    loft(width: 1440, height: 1440, length: 950, hollow: true, wall: 10)%0A  }%0A}
+K2 18 153 part "Линза кабины" {%0A  material glass%0A  geometry {%0A    cylinder(width: 680, height: 680, length: 138, hollow: true, wall: 20)%0A  }%0A}
+K2 19 158 part "Оправа кабины" {%0A  material aluminum%0A  geometry {%0A    cylinder(width: 808, height: 808, length: 170, hollow: true, wall: 54)%0A  }%0A}
+K2 20 328 part "Рубка с проёмом" {%0A material polymer%0A geometry {%0A  block width 680 height 640 length 1040 wall 7 hollow 1 count 6%0A  subtract block axis X offset 0 74 -54 width 900 height 272 length 624%0A }%0A module 0 tune 100%0A motor cylinders 8 layout 0 bore 86 stroke 86 compression10 100 rpm 7000 boost100 0%0A}
+M 1 2
+M 2 1
+M 3 2
+M 4 2
+M 5 3
+M 6 1
+M 7 3
+M 8 3
+M 9 2
+M 10 2
+M 11 3
+M 12 3
+M 13 2
+M 14 2
+M 15 3
+M 16 3
+M 17 3
+M 18 4
+M 19 2
+M 20 3

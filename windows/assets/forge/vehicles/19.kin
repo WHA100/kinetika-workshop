@@ -1,0 +1,57 @@
+KINETIKA6 4 16 8 1 1 0 1 0 0
+1 144 0 7 0 0 1.16 0 0 0 0 1 1 1 1
+2 144 0 6 0 0 0.82999992 0 0 0 0 1 1 1 1
+3 144 0 6 0 0 1.16 0.61000001 0 0 0 1 1 1 1
+4 144 0 1 0 0 0.95999998 2.4400001 0 0 0 1 1 1 1
+5 144 0 6 0 0 0.95999998 2.4400001 0 0 0 1 1 1 1
+6 144 0 6 0 0 0.95999998 2.1399999 0 0 0 1 1 1 1
+7 144 0 6 0 0 1.16 1.66 0 0 0 1 1 1 1
+8 144 0 7 0 0 1.16 -1.7099999 0 0 0 1 1 1 1
+9 144 0 3 0 0 1.16 -2.1199999 0 0 0 1 1 1 1
+10 144 0 6 0 0 1.16 -2.1199999 0 0 0 1 1 1 1
+11 144 0 6 0 -0.33000001 0.61999995 0 0 0 0 1 1 1 1
+12 144 0 6 0 0.33000001 0.61999995 0 0 0 0 1 1 1 1
+13 2 0 6 0 0 1.41 -0.23999999 0 0 0 1 1 1 1
+14 6 0 6 0 0 1.16 -0.87 0 0 0 1 1 1 1
+15 144 0 5 0 0 0.24999994 -1.2 0 0 0 1 1 1 1
+16 144 0 5 0 0 0.24999994 1.2 0 0 0 1 1 1 1
+E 0
+D 1 1 0
+F 0
+R 2 3.9933505 800
+G 0
+V 0
+L 0
+Q 0
+Z 9.8100004 1 1
+Y 0 0 0 16 30 80
+N 0 0 0 0.80000001 120 50 50
+A 0 0 30 0.34999999
+K2 1 180 part "Модуль 4,1 м" {%0A  material aluminum%0A  geometry {%0A    cylinder(width: 1120, height: 1120, length: 4100, hollow: true, wall: 12)%0A  }%0A  module hull tune 100%0A}
+K2 2 125 part "Киль Модуля" {%0A  material steel%0A  geometry {%0A    block(width: 750, height: 204, length: 2250)%0A  }%0A}
+K2 3 191 part "Тайга B6" {%0A  material aluminum%0A  geometry {%0A    engine(cylinders: 6, layout: boxer, bore: 112, stroke: 112,%0A           compression: 14.4, rpm: 6400, boost: 1.64)%0A  }%0A}
+K2 4 391 part "Винт мелководный" {%0A material aluminum%0A geometry {%0A  cylinder width 145 height 145 length 174 wall 6 hollow 0 count 6%0A  union block axis Z offset 0 0 0 width 510 height 90 length 52%0A  union block axis Z offset 0 0 0 width 90 height 510 length 52%0A }%0A module 7 tune 95%0A motor cylinders 8 layout 0 bore 86 stroke 86 compression10 100 rpm 7000 boost100 0%0A}
+K2 5 160 part "Кольцо винта 580" {%0A  material aluminum%0A  geometry {%0A    cylinder(width: 580, height: 580, length: 160, hollow: true, wall: 17)%0A  }%0A}
+K2 6 136 part "Вал 74" {%0A  material steel%0A  geometry {%0A    cylinder(width: 74, height: 74, length: 790, hollow: true, wall: 5)%0A  }%0A}
+K2 7 179 part "Плоскость 1,4 м" {%0A  material aluminum%0A  geometry {%0A    block(width: 1430, height: 76, length: 330, hollow: true, wall: 4)%0A  }%0A  module plane tune 98%0A}
+K2 8 173 part "Короб руля" {%0A  material polymer%0A  geometry {%0A    block(width: 2040, height: 92, length: 425, hollow: true, wall: 5)%0A  }%0A  module plane tune 121%0A}
+K2 9 153 part "Линза кабины" {%0A  material glass%0A  geometry {%0A    cylinder(width: 680, height: 680, length: 138, hollow: true, wall: 20)%0A  }%0A}
+K2 10 158 part "Оправа кабины" {%0A  material aluminum%0A  geometry {%0A    cylinder(width: 808, height: 808, length: 170, hollow: true, wall: 54)%0A  }%0A}
+K2 11 157 part "Лыжа посадочная" {%0A  material aluminum%0A  geometry {%0A    block(width: 94, height: 83, length: 2270, hollow: true, wall: 6)%0A  }%0A}
+K2 12 157 part "Лыжа посадочная" {%0A  material aluminum%0A  geometry {%0A    block(width: 94, height: 83, length: 2270, hollow: true, wall: 6)%0A  }%0A}
+K2 15 543 # Выберите корпус «Модуль 4,1 м» в каркасе.%0Apart "Секция 400 л" {%0A  let halfGap = 1200%0A  let rate = 72%0A  material aluminum%0A  geometry {%0A    block(width: 730, height: 490, length: 1220,%0A          hollow: true, wall: 4)%0A  }%0A  # Литры и расход одного насоса в л/с.%0A  module ballast litres 400 pump rate%0A  # По оси Z баки встанут в носу и на корме.%0A  place(count: 2, axis: Z, step: halfGap * 2,%0A        x: 0, y: -910, z: 0)%0A}
+K2 16 543 # Выберите корпус «Модуль 4,1 м» в каркасе.%0Apart "Секция 400 л" {%0A  let halfGap = 1200%0A  let rate = 72%0A  material aluminum%0A  geometry {%0A    block(width: 730, height: 490, length: 1220,%0A          hollow: true, wall: 4)%0A  }%0A  # Литры и расход одного насоса в л/с.%0A  module ballast litres 400 pump rate%0A  # По оси Z баки встанут в носу и на корме.%0A  place(count: 2, axis: Z, step: halfGap * 2,%0A        x: 0, y: -910, z: 0)%0A}
+M 1 2
+M 2 1
+M 3 2
+M 4 2
+M 5 2
+M 6 1
+M 7 2
+M 8 3
+M 9 4
+M 10 2
+M 11 2
+M 12 2
+M 15 2
+M 16 2

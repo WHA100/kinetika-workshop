@@ -1,0 +1,6 @@
+part "Кольцо винта 580" {
+  material aluminum
+  geometry {
+    cylinder(width: 580, height: 580, length: 160, hollow: true, wall: 17)
+  }
+}

@@ -6,7 +6,7 @@ inline constexpr const char* modules[]={"passive","engine","gear","spring","wing
 // Bounded token stream; never evaluate user input as code. Locations refer
 // to the original source, including blank lines and comments.
 struct Parser {
- struct Token{Str text;int line;bool quoted=false;};
+ struct Token{Str text;int line;bool quoted=false;size_t begin=0,end=0;};
  struct Error{int line;Str message;};
  vector<Token> tokens;
  size_t cursor=0;
@@ -20,10 +20,10 @@ struct Parser {
   int line=1;size_t i=0;
   auto comment=[&]{return source[i]=='#'||source.compare(i,2,"//")==0;};
   auto space=[](char c){return c==' '||c=='\t'||c=='\r'||c=='\n';};
-  auto punctuation=[](char c){return c=='{'||c=='}'||c=='('||c==')';};
+  auto punctuation=[](char c){return c=='{'||c=='}'||c=='('||c==')'||c=='+'||c=='-'||c=='*'||c=='/';};
   auto separator=[](char c){return c==','||c==':'||c=='='||c==';';};
   while(i<source.size()){
-   char c=source[i];
+   char c=source[i];size_t begin=i;
    if(space(c)||separator(c)){line+=c=='\n';++i;continue;}
    if(comment()){while(i<source.size()&&source[i]!='\n')++i;continue;}
    if(c=='"'){
@@ -38,10 +38,15 @@ struct Parser {
    }else if(punctuation(c)){tokens.push_back({Str(1,c),line});++i;}
    else{
     size_t start=i;
-    while(i<source.size()&&!space(source[i])&&!separator(source[i])&&!punctuation(source[i])&&source[i]!='"'&&!comment())++i;
+    while(i<source.size()&&!space(source[i])&&!separator(source[i])&&source[i]!='"'&&!comment()){
+     bool exponent=i>start&&isdigit((unsigned char)source[start])&&(source[i-1]=='e'||source[i-1]=='E')&&(source[i]=='-'||source[i]=='+');
+     if(punctuation(source[i])&&!exponent)break;
+     ++i;
+    }
     if(i-start>64)fail("Слишком длинное имя параметра.",line);
     tokens.push_back({source.substr(start,i-start),line});
    }
+   tokens.back().begin=begin;tokens.back().end=i;
   }
   tokens.push_back({"",line});
  }
@@ -59,30 +64,13 @@ struct Parser {
  void need(const Str& word){if(!take(word))fail("Ожидается «"+word+"».",tokens[cursor].line);}
  void once(const Str& key){
   if(!named.insert(key).second)fail("Повтор параметра «"+key+"».");
-  lines[key]=last;
+  lines[key]=last;active=key;
  }
  static bool motorKey(const Str& key){
   return key=="layout"||key=="cylinders"||key=="bore"||key=="stroke"||key=="compression"||
          key=="compression10"||key=="boost"||key=="boost100"||key=="rpm";
  }
- int number(int lo,int hi,int mult=1){
-  int row=last;
-  Str v=get();
-  if(v.ends_with("mm"))v.resize(v.size()-2);
-  if(last!=row&&(v.empty()||(!isdigit((unsigned char)v.front())&&v.front()!='-')))fail("Ожидается число.",row);
-  int result=0;
-  if(mult==1){
-   auto r=from_chars(v.data(),v.data()+v.size(),result);
-   if(r.ec!=errc{}||r.ptr!=v.data()+v.size())fail("Ожидается целое число.");
-  }else{
-   istringstream stream(v);stream.imbue(locale::classic());double x=0;
-   if(!(stream>>x)||!stream.eof()||!isfinite(x)||abs(x)>1.e6||abs(x*mult-round(x*mult))>.00001)
-    fail("Проверьте точность числа. Используйте десятичную точку.");
-   result=int(lround(x*mult));
-  }
-  if(result<lo||result>hi)fail("Допустимые значения от "+num(lo/mult)+" до "+(mult==1?num(hi):str(float(hi)/mult,mult==10?1:2))+".");
-  return result;
- }
+ #include "kpl_arithmetic.inl"
  bool boolean(){
   if(take("true")||take("1"))return true;
   if(take("false")||take("0"))return false;
@@ -138,16 +126,17 @@ struct Parser {
    if(!op&&shape==8&&motorKey(k)){motor(k);continue;}
    once(prefix+(k=="radius"||k=="diameter"?Str("width"):k));
    if(k=="width"||k=="diameter")width=number(minimum,3000);
-   else if(k=="radius")width=2*number(minimum/2,1500);
+   else if(k=="radius"){width=2*number(minimum/2,1500);fields[active].mult=2;}
    else if(k=="height")height=number(minimum,3000);
    else if(k=="length")length=number(minimum,op?3000:8000);
    else if(op&&k=="axis")op->axis=axis();
    else if(op&&k=="offset"){
-    once(prefix+"x");once(prefix+"y");once(prefix+"z");
-    op->x=number(-3000,3000);op->y=number(-3000,3000);op->z=number(-3000,3000);
+    once(prefix+"x");op->x=number(-3000,3000,1,true);
+    once(prefix+"y");op->y=number(-3000,3000,1,true);
+    once(prefix+"z");op->z=number(-3000,3000,1,true);
    }else if(op&&(k=="x"||k=="y"||k=="z"))(k=="x"?op->x:k=="y"?op->y:op->z)=number(-3000,3000);
    else if(ring&&k=="depth")s.groove=number(1,1499);
-   else if(!op&&k=="hollow")s.hollow=boolean();
+   else if(!op&&k=="hollow"){s.hollow=boolean();fields["hollow"]={tokens[cursor-1].begin,tokens[cursor-1].end,false,1};}
    else if(!op&&k=="wall")s.wall=number(1,1499);
    else if(!op&&k=="count")s.count=number(2,12);
    else if(!op&&k=="pin")s.pin=number(1,2998);
@@ -155,9 +144,10 @@ struct Parser {
    else if(!op&&k=="cavity")s.cavity=number(1,2999);
    else fail("Неизвестное поле геометрии «"+k+"».");
   }
+  if(!op)parametersEnd=tokens[cursor].begin;
   if(paren)need(")");
   if(height>0){
-   if(shape==0&&!named.count(prefix+"length"))length=height;
+   if(shape==0&&!named.count(prefix+"length")){length=height;fields[prefix+"length"]=fields.at(prefix+"height");}
    else (op?op->height:s.height)=height;
   }
  }
@@ -193,23 +183,27 @@ struct Parser {
   }
  }
  ForgeSpec parse(const Str& text){
-  lex(text);need("part");s.name=get(true);
+  lex(text);need("part");s.name=get(true);fields["part"]={tokens[cursor-1].begin,tokens[cursor-1].end,false,1};
   if(!validName(s.name))fail("Проверьте имя детали.");
   need("{");
   while(!take("}")){
-   auto k=get();once(k);
-   if(k=="material"){
-    Str v=get();if(v=="aluminium")v="aluminum";
+   auto k=get();
+   if(k=="let"){define();continue;}
+   once(k);
+   if(k=="place")placement();
+   else if(k=="material"){
+    Str v=get();fields["material"]={tokens[cursor-1].begin,tokens[cursor-1].end,false,1};if(v=="aluminium")v="aluminum";
     s.material=int(find(begin(materials),end(materials),v)-begin(materials));
     if(s.material<1||s.material>4)fail("Материал — steel, aluminum, polymer или glass.");
    }else if(k=="geometry")geometry();
    else if(k=="module"){
     if(!peek().empty()&&isdigit((unsigned char)peek()[0]))s.module=number(0,8);
     else{
-     auto mod=get();s.module=int(find(begin(modules),end(modules),mod)-begin(modules));
+     auto mod=get();fields["module"]={tokens[cursor-1].begin,tokens[cursor-1].end,false,1};s.module=int(find(begin(modules),end(modules),mod)-begin(modules));
      if(s.module>=int(size(modules)))fail("Неизвестный модуль «"+mod+"».");
     }
    }else if(k=="tune"||k=="litres"){if(k=="litres")once("tune");s.tune=number(1,100000);}
+   else if(k=="pump")s.pump=number(1,5000);
    else if(k=="physics")physics();
    else if(k=="connector"){named.erase(k);connector();}
    else if(k=="motor"){
@@ -219,6 +213,7 @@ struct Parser {
     if(!close.empty())need(close);
    }else fail("Неизвестный раздел «"+k+"».");
   }
+  partEnd=tokens[cursor-1].begin;
   if(cursor+1!=tokens.size())fail("После детали остался лишний текст.",tokens[cursor].line);
   if(!named.count("geometry"))fail("Добавьте раздел geometry.");
   if(s.shape==8&&!named.count("module"))s.module=1;
@@ -226,6 +221,7 @@ struct Parser {
   if(s.wall>maxWall(s))fail("Слишком толстая стенка. Максимум "+num(maxWall(s))+" мм.",lines["wall"]);
   if(s.tune>maxTune(s)||(s.module!=6&&s.tune<30))fail("Проверьте настройку модуля tune.",lines["tune"]);
   if(named.count("litres")&&s.module!=6)fail("Литры доступны только для ballast.",lines["litres"]);
+  if(named.count("pump")&&s.module!=6)fail("Расход pump доступен только для ballast.",lines["pump"]);
   ForgeSpec checked=s;normalize(checked);
   if(checked!=s)fail("Параметры несовместимы с выбранной формой.",lines["geometry"]);
   return s;

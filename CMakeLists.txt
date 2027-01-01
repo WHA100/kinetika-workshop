@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(Kinetika VERSION 2.34 LANGUAGES CXX OBJCXX)
+project(Kinetika VERSION 2.36 LANGUAGES CXX OBJCXX)
 if(NOT APPLE)
   message(FATAL_ERROR "Use the windows directory for Windows builds.")
 endif()
@@ -53,7 +53,7 @@ add_test(NAME ForgePhysics COMMAND PhysicsTests ForgePhysics)
 add_test(NAME ForgeWater COMMAND PhysicsTests ForgeWater)
 add_test(NAME TimedCircuit COMMAND PhysicsTests lap)
 add_test(NAME Components COMMAND PhysicsTests components)
-set_target_properties(Kinetika PROPERTIES MACOSX_BUNDLE_ICON_FILE "Kinetika.icns" MACOSX_BUNDLE_GUI_IDENTIFIER "local.workshop.kinetika" MACOSX_BUNDLE_BUNDLE_VERSION "2.34" MACOSX_BUNDLE_SHORT_VERSION_STRING "2.34" MACOSX_BUNDLE_BUNDLE_NAME "Kinetika")
+set_target_properties(Kinetika PROPERTIES MACOSX_BUNDLE_ICON_FILE "Kinetika.icns" MACOSX_BUNDLE_GUI_IDENTIFIER "local.workshop.kinetika" MACOSX_BUNDLE_BUNDLE_VERSION "2.36" MACOSX_BUNDLE_SHORT_VERSION_STRING "2.36" MACOSX_BUNDLE_BUNDLE_NAME "Kinetika")
 add_custom_target(PackageGame ALL
  COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/SignatureStage/Contents"
  COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_BUNDLE_DIR:Kinetika>/Contents/Resources/source" "$<TARGET_BUNDLE_DIR:Kinetika>/Contents/Resources/assets" "$<TARGET_BUNDLE_DIR:Kinetika>/Contents/Resources/licenses"
@@ -175,3 +175,7 @@ add_executable(ForgeFleet src/tests/forge_fleet.cpp)
 target_link_libraries(ForgeFleet PRIVATE Kinetika::Physics)
 add_test(NAME ForgeFleet COMMAND ForgeFleet)
 set_tests_properties(ForgeFleet PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+
+add_executable(KplPatterns src/tests/kpl_patterns.cpp)
+target_link_libraries(KplPatterns PRIVATE Kinetika::Physics)
+add_test(NAME KplPatterns COMMAND KplPatterns)

@@ -8,7 +8,7 @@
 #include "preview_handles.hpp"
 #include "forge_state.hpp"
 struct Editor {
- bool quickTest=false;int testSpeed=140;
+ bool quickTest=false,poolTest=false;int testSpeed=140;
  bool showLab=false;bool science=false;Plan plan;vector<Plan> past,future;int selection=0,tab=0,slot=1,menu=0;
  int logicSel=0,logicFrom=0,logicPort=0,logicPage=0;float logicScroll=0,logicPan=0;int logicDrag=0;float logicDX=0,logicDY=0;
  void logicPanel(UI& u);
@@ -19,6 +19,7 @@ struct Editor {
  void forgeShelf(UI& u,float x,float y);
  void forgeHelp(UI& u,float x,float y);
  void forgeCode(UI& u,float x,float y);
+ void installForgeRow();
  void compositePanel(UI& u);
  PartLibrary partLibrary;
  void openPartLibrary();
@@ -523,7 +524,7 @@ void Editor::dialog(UI& u){
 #include "scenario_editor.inl"
 #include "transport_editor.inl"
 bool Editor::draw(UI& u,Renderer& r){
- bool run=false;quickTest=false;u.lock=menu;
+ bool run=false;quickTest=poolTest=false;u.lock=menu;
  u.rect(0,0,u.w,62,bg);u.rect(0,61,u.w,1,lineC);
  u.logo(22,18);
  if(u.button(192,13,108,36,"Проекты")){writeDraft();menu=1;u.click=false;}
@@ -602,8 +603,8 @@ bool Editor::draw(UI& u,Renderer& r){
   u.label("Краш-тест   "+num(testSpeed)+" км/ч",x+107,y+8,15,accent,.5,148);
   if(u.hit(x,y,193,33)){quickTest=run=true;u.click=false;}
  }
- u.label("Tab   Испытание",u.w-20,u.h-31,15,ink,1);
+ if(u.button(u.w-160,u.h-40,142,33,"В бассейн",false,15))poolTest=true;
  if(timeLeft>0&&!menu){u.card(mid-224,81,448,40);u.label(status,mid,92,16,lime,.5,423);}
  if(menu){dialog(u);if(timeLeft>0&&menu==1)u.label(status,mid,u.h/2+308,16,lime,.5,560);}
- return run;
+ return run||poolTest;
 }

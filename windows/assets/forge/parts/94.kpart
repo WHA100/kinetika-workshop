@@ -1,0 +1,7 @@
+part "Быстрый бак 250 л" {
+  material aluminum
+  geometry {
+    cylinder(width: 530, height: 530, length: 1220, hollow: true, wall: 4)
+  }
+  module ballast tune 250 pump 95
+}

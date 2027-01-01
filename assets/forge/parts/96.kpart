@@ -1,0 +1,10 @@
+part "Винт мелководный" {
+ material aluminum
+ geometry {
+  cylinder width 145 height 145 length 174 wall 6 hollow 0 count 6
+  union block axis Z offset 0 0 0 width 510 height 90 length 52
+  union block axis Z offset 0 0 0 width 90 height 510 length 52
+ }
+ module 7 tune 95
+ motor cylinders 8 layout 0 bore 86 stroke 86 compression10 100 rpm 7000 boost100 0
+}

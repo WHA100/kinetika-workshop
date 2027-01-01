@@ -1,0 +1,6 @@
+part "Платформа Луч" {
+  material aluminum
+  geometry {
+    block(width: 1080, height: 110, length: 2950, hollow: true, wall: 5)
+  }
+}

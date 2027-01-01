@@ -1,0 +1,7 @@
+part "Барс I4" {
+  material aluminum
+  geometry {
+    engine(cylinders: 4, layout: inline, bore: 96, stroke: 98,
+           compression: 11.6, rpm: 5900, boost: 0.95)
+  }
+}

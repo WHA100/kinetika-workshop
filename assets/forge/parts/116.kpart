@@ -1,0 +1,7 @@
+part "Понижающая пара" {
+  material steel
+  geometry {
+    revolve(width: 242, height: 242, length: 210, hollow: true, wall: 10)
+  }
+  module gear tune 185
+}
